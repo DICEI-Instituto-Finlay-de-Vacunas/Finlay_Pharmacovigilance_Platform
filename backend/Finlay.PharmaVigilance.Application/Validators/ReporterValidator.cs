@@ -80,7 +80,6 @@ public class ReporterValidator : IReportValidator<PublicAefiReportDto>
 
         ValidateIdentityNumberFormat(reporter.IdentityNumber, dateOfBirth);
 
-        Console.WriteLine($"==========================={reporter.ReporterRelationship}=======================");
 
         if (!EnumHelper<ReporterRelationship>.IsValid(reporter.ReporterRelationship.ToString()!))
         {

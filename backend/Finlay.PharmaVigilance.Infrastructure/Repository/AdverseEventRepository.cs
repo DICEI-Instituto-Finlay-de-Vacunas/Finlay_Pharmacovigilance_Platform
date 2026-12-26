@@ -25,10 +25,6 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
             })
             .ToListAsync();
 
-        foreach (var i in result)
-        {
-            Console.WriteLine($"{i.SymptomName} ---> {i.TotalReports}");
-        }
 
         return result;
     }
@@ -52,10 +48,6 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
             .ToListAsync();
 
 
-        foreach (var i in result)
-        {
-            Console.WriteLine($"{i.Severity}----> {i.TotalReports}");
-        }
 
         return result;
     }

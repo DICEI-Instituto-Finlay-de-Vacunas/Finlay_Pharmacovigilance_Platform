@@ -50,7 +50,6 @@ const ReviewReportPageComponent = ({ report, onNavigate }: ReviewReportPageProps
   const firstEvent = report.adverseEvents?.[0];
   const reportIDB = report.id ?? '';
 
-  console.log(reportIDB);
 
   const handleSubmitReview = async () => {
     if (!causality || !clinicalSignificance) {
@@ -68,14 +67,12 @@ const ReviewReportPageComponent = ({ report, onNavigate }: ReviewReportPageProps
       return;
     }
 
-    console.log(new Date());
 
     const reviewedAt = new Date().toLocaleString('en-CA', {
   timeZone: 'America/New_York',
   hour12: false
 }).replace(',', '').replace(' ', 'T');
 
-console.log(reviewedAt);
 
     const payload = {
       reportId: reportIDB,
@@ -98,7 +95,6 @@ console.log(reviewedAt);
       toast.success('Revisión médica enviada correctamente.');
       setTimeout(() => onNavigate('assigned-reports'), 1200);
     } catch (error) {
-      console.error('Error enviando revisión médica:', error);
       toast.error('No se pudo enviar la revisión. Revisa la consola para más detalles.');
     } finally {
       setIsSubmitting(false);

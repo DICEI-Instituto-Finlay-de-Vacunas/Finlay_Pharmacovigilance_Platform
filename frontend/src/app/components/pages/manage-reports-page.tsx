@@ -147,7 +147,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
       setDuplicateTotalCount((current) => Math.max(0, current - 1));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'No se pudo resolver el duplicado';
-      console.error('Error resolving duplicate:', err);
       toast.error(errorMessage);
     } finally {
       setResolvingDuplicateId(null);
@@ -165,7 +164,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
       setDuplicateDetailData(data);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Error al cargar detalles del duplicado';
-      console.error('Error loading duplicate details:', error);
       toast.error(errorMessage);
     } finally {
       setIsLoadingDuplicateDetail(false);
@@ -207,7 +205,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
       const data = await catalogService.getActiveVaccines();
       setVaccines(data);
     } catch (error) {
-      console.error("Error loading vacunas:", error);
       toast.error("Error al cargar vacunas");
     }
   };
@@ -319,7 +316,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
       const response = await doctorService.getAllMedicalReviewer();
       setMedicalReviewers(response.items || []);
     } catch (error) {
-      console.error("Error loading medical reviewers:", error);
       toast.error("Error al cargar médicos revisores");
     } finally {
       setIsLoadingReviewers(false);
@@ -335,8 +331,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
     const report = reports[selectedReportIndex];
     if (!report) return;
 
-    console.log("Report data:", report);
-    console.log("Report ID:", report.id);
 
     // Find the selected reviewer to get their details
     const selectedReviewer = medicalReviewers.find(r => r.id === selectedReviewerId);
@@ -354,7 +348,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
         assignedAt: easternNow,
       };
 
-      console.log("Assignment payload:", assignment);
 
       const isReassignment = report.status?.toLowerCase() === 'underreview';
       if (isReassignment) {
@@ -370,8 +363,6 @@ const [orderFilter, setOrderFilter] = useState<"asc" | "desc">("desc");
       setSelectedReportIndex(null);
       setSelectedReviewerId(null);
     } catch (error: any) {
-      console.error("Assignment error:", error);
-      console.error("Error response:", error.response?.data);
       toast.error(error.response?.data?.message || "Error al asignar reporte");
     } finally {
       setIsAssigning(false);

@@ -92,8 +92,6 @@ export const getMunicipalityId = (provinceName: string, municipalityName: string
     total += getMunicipalitiesByProvince(PROVINCES[i]).length;
   }
 
-  console.log(`Calculating municipality ID for ${municipalityName} in ${provinceName}: Province ID = ${province}, Total municipalities before this province = ${total}`);
-  console.log(total + getMunicipalitiesByProvince(provinceName).indexOf(municipalityName) + 1);
 
   return total + getMunicipalitiesByProvince(provinceName).indexOf(municipalityName) + 1;
 };

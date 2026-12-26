@@ -470,7 +470,6 @@ export const AdminDashboard = () => {
   ]
 });
       } catch (err) {
-        console.warn('Mapa no disponible (WebGL):', err);
         setMapUnavailable(true);
         return;
       }

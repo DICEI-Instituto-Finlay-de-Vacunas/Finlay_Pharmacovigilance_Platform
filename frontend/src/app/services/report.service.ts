@@ -365,7 +365,6 @@ export const reportService = {
       const res = await api.get('/Report/sectionResponsible/doctor-workload');
       return res.data.data ?? res.data ?? [];
     } catch (error) {
-      console.warn('Could not fetch doctor workload from backend');
       return [];
     }
   },
@@ -377,7 +376,6 @@ export const reportService = {
       });
       return res.data.data ?? res.data;
     } catch (error) {
-      console.warn(`Could not fetch ${period} stats from backend`);
       return {
         period,
         totalReports: 0,
@@ -394,7 +392,6 @@ export const reportService = {
       const res = await api.get('/Report/sectionResponsible/bottleneck-reports');
       return res.data.data ?? res.data ?? [];
     } catch (error) {
-      console.warn('Could not fetch bottleneck reports');
       return [];
     }
   },
@@ -404,7 +401,6 @@ export const reportService = {
       const res = await api.get('/Report/sectionResponsible/urgent-events');
       return res.data.data ?? res.data ?? [];
     } catch (error) {
-      console.warn('Could not fetch urgent events');
       return [];
     }
   },
@@ -414,7 +410,6 @@ export const reportService = {
       const res = await api.get('/Report/sectionResponsible/vaccination-centers');
       return res.data.data ?? res.data ?? [];
     } catch (error) {
-      console.warn('Could not fetch vaccination center stats');
       return [];
     }
   }

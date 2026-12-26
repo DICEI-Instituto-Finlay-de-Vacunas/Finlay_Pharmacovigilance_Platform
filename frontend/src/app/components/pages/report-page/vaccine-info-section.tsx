@@ -60,7 +60,6 @@ export function VaccineInfoSection({ formData, updateFormData, userRole, dateErr
         const data = await catalogService.getActiveVaccines();
         setVaccines(data);
       } catch (error) {
-        console.error("Error loading vaccines:", error);
         toast.error("Error al cargar el catálogo de vacunas");
       } finally {
         setIsLoadingVaccines(false);
@@ -164,7 +163,6 @@ export function VaccineInfoSection({ formData, updateFormData, userRole, dateErr
       const centers: VaccinationCenter[] = await response.json();
       setVaccinationCenters(prev => ({ ...prev, [index]: centers }));
     } catch (error) {
-      console.error("Error loading vaccination centers:", error);
       toast.error("Error al cargar los centros de vacunación");
     } finally {
       setIsLoadingCenters(prev => ({ ...prev, [index]: false }));
@@ -186,7 +184,6 @@ export function VaccineInfoSection({ formData, updateFormData, userRole, dateErr
       const lots: VaccinationLot[] = await response.json();
       setVaccinationLots(prev => ({ ...prev, [index]: lots }));
     } catch (error) {
-      console.error("Error loading vaccination lots:", error);
       toast.error("Error al cargar los lotes disponibles");
     } finally {
       setIsLoadingLots(prev => ({ ...prev, [index]: false }));
@@ -197,7 +194,6 @@ export function VaccineInfoSection({ formData, updateFormData, userRole, dateErr
 
   //   const lastVaccination = formData.vaccinations[formData.vaccinations.length - 1];
 
-  // console.log("Vacunación guardada:", lastVaccination);
 
 
     updateFormData("vaccinations", [...formData.vaccinations, { ...EMPTY_VACCINATION }]);

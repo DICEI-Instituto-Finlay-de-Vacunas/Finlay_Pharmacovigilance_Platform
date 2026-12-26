@@ -134,12 +134,10 @@ export function ReportLookup(_: ReportLookupProps) {
     } catch (err: any) {
       const responseData = err;
 
-      console.log("El valor del erro es :" + err);
 
       const isReportNotFound = 
         responseData?.message?.includes("Report not found");
       
-      console.log(responseData.type, responseData?.message);
 
       let errorMessage: string;
       
@@ -152,7 +150,6 @@ export function ReportLookup(_: ReportLookupProps) {
           "Error al buscar el reporte";
       }
       
-      console.log(errorMessage);
 
       setError(errorMessage);
       toast.error(errorMessage);

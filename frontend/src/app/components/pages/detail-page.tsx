@@ -113,7 +113,6 @@ export default function DetailPage({ reportId, onNavigate }: DetailPageProps) {
         const response = await api.get(`/Report/admin/detail?reportId=${reportId}`);
         setDetail(response.data);
       } catch (err) {
-        console.error("Error loading report detail:", err);
         setError("Error al cargar los detalles del reporte");
       } finally {
         setLoading(false);

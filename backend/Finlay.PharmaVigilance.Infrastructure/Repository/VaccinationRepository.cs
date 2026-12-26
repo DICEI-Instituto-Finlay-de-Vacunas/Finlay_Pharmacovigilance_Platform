@@ -27,10 +27,6 @@ public class VaccinationRepository : GenericRepository<Vaccination>, IVaccinatio
             })
             .ToListAsync();
 
-        foreach (var i in result)
-        {
-            Console.WriteLine($"{i.VaccineName} ---> {i.TotalReports}");
-        }
 
 
         return result;

@@ -33,7 +33,6 @@ public static class ExtractDateHelper
             throw new ArgumentException("Invalid date encoded in identity number.");
         }
 
-        Console.WriteLine($"Fecha de nacimiento: {extractedDate}");
 
         return extractedDate;
     }

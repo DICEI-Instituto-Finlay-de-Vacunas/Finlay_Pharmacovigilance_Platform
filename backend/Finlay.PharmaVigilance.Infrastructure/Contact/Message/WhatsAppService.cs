@@ -50,7 +50,6 @@ public class WhatsAppService : IMessageService
                 return;
             }
 
-            Console.WriteLine($"{_settings.ApiBaseUrl} ----> {_settings.SessionId}");
 
 
             string messageText;
@@ -65,7 +64,6 @@ public class WhatsAppService : IMessageService
             }
 
 
-            Console.WriteLine(messageText);
 
             // Normalizar número de teléfono - remover caracteres especiales
             var cleanPhoneNumber = System.Text.RegularExpressions.Regex.Replace(phoneNumber, @"[^\d]", "");
@@ -73,7 +71,6 @@ public class WhatsAppService : IMessageService
             // Formato correcto para OpenWA
             var chatId = $"{cleanPhoneNumber}@c.us";
 
-            Console.WriteLine(chatId);
 
 
             var requestBody = new

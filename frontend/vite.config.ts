@@ -10,6 +10,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // The browser console never receives patient data or server answers in a published build.
+  esbuild: { drop: ['console', 'debugger'] },
   resolve: {
     alias: {
       // Alias @ to the src directory

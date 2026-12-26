@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.Extensions.Configuration;
@@ -10,17 +12,27 @@ public class FriendlyCaptchaService : ICaptchaService
 {
     private readonly IConfiguration _config;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHostEnvironment _environment;
+    private readonly ILogger<FriendlyCaptchaService> _logger;
 
     public FriendlyCaptchaService(
         IConfiguration config,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory,
+        IHostEnvironment environment,
+        ILogger<FriendlyCaptchaService> logger)
     {
         _config = config;
         _httpClientFactory = httpClientFactory;
+        _environment = environment;
+        _logger = logger;
     }
 
     public async Task<bool> VerifyToken(string token)
     {
+        // Local development without keys: there is no service to ask.
+        if (_environment.IsDevelopment() && string.IsNullOrEmpty(_config["FriendlyCaptcha:ApiKey"]))
+            return true;
+
         try
         {
             var apiKey = _config["FriendlyCaptcha:ApiKey"];
@@ -55,7 +67,7 @@ public class FriendlyCaptchaService : ICaptchaService
             if (result?.success != true)
             {
                 // The body only carries an error code (no secrets, no personal data).
-                Console.WriteLine($"Friendly Captcha rejected the token: {json}");
+                _logger.LogWarning("Friendly Captcha rejected the token (HTTP {Status})", (int)response.StatusCode);
                 return false;
             }
 
@@ -63,7 +75,7 @@ public class FriendlyCaptchaService : ICaptchaService
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex.Message);
+            _logger.LogError(ex, "Friendly Captcha could not be reached");
             return false;
         }
     }

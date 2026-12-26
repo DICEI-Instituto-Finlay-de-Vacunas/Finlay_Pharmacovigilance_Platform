@@ -406,13 +406,10 @@ export default function ReportPage({ onNavigate }: ReportPageProps) {
         if (data.vaccinations[i].vaccinationDate) {
           const vaccinationDate = parseDateOnly(data.vaccinations[i].vaccinationDate);
           
-          console.log(eventDateObj);
-          console.log(vaccinationDate);
           
           if (eventDateObj < vaccinationDate) {
             errors.eventDate = "Debe ser posterior a todas las fechas de vacunación";
             
-            console.log("candela");
             
             break;
           }

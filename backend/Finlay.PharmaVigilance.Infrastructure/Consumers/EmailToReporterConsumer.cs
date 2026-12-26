@@ -66,7 +66,6 @@
 //                     ex.Message.Contains("Invalid address") ||
 //                     ex is FormatException)
 //                 {
-//                     Console.WriteLine($"❌ Email inválido: {data!.ReporterEmail}");
 
 //                     // ACK y descartar
 //                     await channel.BasicAckAsync(ea.DeliveryTag, false);
@@ -77,7 +76,6 @@
 
 //                 if (retryCount > 10)
 //                 {
-//                     Console.WriteLine("❌ Máximo de reintentos alcanzado");
 
 //                     await channel.BasicAckAsync(ea.DeliveryTag, false);
 //                     return;
@@ -86,7 +84,6 @@
 //                 var delay = Math.Pow(2, retryCount);
 //                 var delayMs = (int)(delay * 1000);
 
-//                 Console.WriteLine($"⏳ Retry {retryCount} en {delayMs} ms");
 
 //                 await Task.Delay(delayMs);
 

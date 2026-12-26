@@ -46,10 +46,8 @@ const AssignedReportsPageComponent = ({ onNavigate }: AssignedReportsPageProps) 
           order: orderFilter,
         });
 
-        console.log('API Response:', response);
         setReports(response?.items || []);
       } catch (err) {
-        console.error('Error loading assigned reports:', err);
         setError('Error al cargar los reportes asignados');
         setReports([]);
       } finally {
@@ -73,7 +71,6 @@ const AssignedReportsPageComponent = ({ onNavigate }: AssignedReportsPageProps) 
         const activeVaccines = await catalogService.getActiveVaccines();
         setVaccines(activeVaccines);
       } catch (err) {
-        console.error('Error loading vaccines:', err);
       }
     };
 

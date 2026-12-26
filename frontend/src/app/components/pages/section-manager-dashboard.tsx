@@ -119,7 +119,6 @@ export default function SectionManagerDashboard() {
         setOverview(data);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Error al cargar overview";
-        console.error("Error loading overview:", err);
         setError(message);
         toast.error(message);
       } finally {
@@ -140,7 +139,6 @@ export default function SectionManagerDashboard() {
         setDoctorsPerformance(data.doctorPerformances ?? []);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Error al cargar desempeño de médicos";
-        console.error("Error loading doctors performance:", err);
         setError(message);
         toast.error(message);
       } finally {
@@ -191,7 +189,6 @@ export default function SectionManagerDashboard() {
       setCharacterization(data);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error al cargar caracterización';
-      console.error('Error loading characterization:', err);
       setCharacterizationError(message);
       toast.error(message);
     } finally {

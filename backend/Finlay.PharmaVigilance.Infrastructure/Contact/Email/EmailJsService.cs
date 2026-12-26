@@ -165,7 +165,6 @@ public class EmailJsService : IEmailService
         var html = BuildHtml(templateType, templateData, toEmail);
 
 
-        Console.WriteLine($"HTML generado para {toEmail}:\n{html}\n");
 
         var templateParams = new Dictionary<string, string>
         {

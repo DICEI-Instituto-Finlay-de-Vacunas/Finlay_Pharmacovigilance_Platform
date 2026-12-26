@@ -103,7 +103,6 @@ public class MedicalReviewerRepository : GenericRepository<MedicalReviewer>, IMe
 
         bool asc = filter.Order?.ToLower() == "asc";
 
-        Console.WriteLine(filter.SortBy?.ToLower());
 
         query = filter.SortBy?.ToLower() switch
         {

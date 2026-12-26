@@ -69,7 +69,6 @@ export default function ConsultationPage({ onNavigate }: ConsultationPageProps) 
         setVaccines(vaccinesData || []);
         setProvinces(provincesData || []);
       } catch (error) {
-        console.error('Error loading vaccines and provinces:', error);
       }
     };
     loadData();
@@ -100,7 +99,6 @@ export default function ConsultationPage({ onNavigate }: ConsultationPageProps) 
       setReports(response.data.items);
       setTotalCount(response.data.totalCount);
     } catch (error) {
-      console.error("Error fetching reports:", error);
     } finally {
       setLoading(false);
     }

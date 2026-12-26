@@ -30,7 +30,6 @@ public class RegisterUserConsumer : IConsumer<RegisterUserEvent>
             $"&token={Uri.EscapeDataString(data.Token)}";
 
 
-        Console.WriteLine($"Enviando email de activación a {data.Email} con URL: {url}");
 
         await _emailService.SendEmailAsync(
             data.Email!,

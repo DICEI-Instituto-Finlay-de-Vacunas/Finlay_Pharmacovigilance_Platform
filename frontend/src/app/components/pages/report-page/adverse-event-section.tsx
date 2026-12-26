@@ -71,7 +71,6 @@ export function AdverseEventSection({ userRole, formData, updateFormData, dateEr
         const data = await catalogService.getActiveSymptoms();
         setSymptoms(data);
       } catch (error) {
-        console.error("Error loading symptoms:", error);
         toast.error("Error al cargar el catálogo de síntomas");
       } finally {
         setIsLoadingSymptoms(false);
@@ -151,7 +150,6 @@ useEffect(() => {
                 }
 
                 // const lastEvent = formData.adverseEvents[formData.adverseEvents.length - 1];
-                // console.log("Evento completado:", lastEvent);
 
 
                 onAddEvent();

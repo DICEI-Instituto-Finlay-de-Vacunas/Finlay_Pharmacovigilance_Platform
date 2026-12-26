@@ -173,7 +173,6 @@ export const ManageCatalogPage = () => {
       const data = await catalogService.getFinlayVaccines();
       setFinlayVaccines(data);
     } catch (err) {
-      console.error('Error cargando vacunas de Finlay:', err);
       setErrorMsg('Error al cargar vacunas del Instituto Finlay');
     } finally {
       setIsLoadingVaccines(false);
@@ -186,7 +185,6 @@ export const ManageCatalogPage = () => {
       const data = await catalogService.getManufacturers();
       setManufacturers(data);
     } catch (err) {
-      console.error('Error cargando fabricantes:', err);
       setErrorMsg('Error al cargar fabricantes');
     } finally {
       setIsLoadingManufacturers(false);
@@ -321,7 +319,6 @@ export const ManageCatalogPage = () => {
 
       setVaccinesPaged(res.data);
     } catch (err) {
-      console.error(err);
     } finally {
       setLoadingData(false);
     }
@@ -344,7 +341,6 @@ export const ManageCatalogPage = () => {
 
       setSymptomsPaged(res.data);
     } catch (err) {
-      console.error(err);
     } finally {
       setLoadingData(false);
     }

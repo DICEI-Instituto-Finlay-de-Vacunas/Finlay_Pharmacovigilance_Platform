@@ -38,7 +38,6 @@ export function DuplicateDetailDialog({
       onClose();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Error al resolver duplicado';
-      console.error('Error resolving duplicate:', error);
       toast.error(errorMessage);
     } finally {
       setResolving(false);

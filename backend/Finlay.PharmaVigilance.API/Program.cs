@@ -90,6 +90,9 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
     await DatabaseInitializer.InitializeAsync(app.Services);
 }
 
+// Invented accounts and catalogs for an empty database (Demo__Seed=true); never for real use.
+await DemoDataSeeder.SeedAsync(app.Services);
+
 app.UseForwardedHeaders();
 
 app.UseCors("Frontend");
@@ -112,3 +115,6 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy" })).AllowAnonymo
 
 
 app.Run();
+
+// Exposed so that the test project can start the real application.
+public partial class Program { }

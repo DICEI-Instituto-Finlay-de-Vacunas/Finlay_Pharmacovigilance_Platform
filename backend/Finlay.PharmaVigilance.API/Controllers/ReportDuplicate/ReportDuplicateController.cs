@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Domain.Enum;
@@ -18,6 +19,7 @@ public class ReportDuplicateController : ControllerBase
     }
 
     [HttpPost("{id}/resolve")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -39,6 +41,7 @@ public class ReportDuplicateController : ControllerBase
 
 
     [HttpGet("pending")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -58,6 +61,7 @@ public class ReportDuplicateController : ControllerBase
 
 
     [HttpGet("{id}")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

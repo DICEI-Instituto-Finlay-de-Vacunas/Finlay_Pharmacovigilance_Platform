@@ -27,6 +27,7 @@ public class ReportController : ControllerBase
     }
 
     [HttpPost("createPublic")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -53,6 +54,7 @@ public class ReportController : ControllerBase
     }
 
     [HttpGet("get-report")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

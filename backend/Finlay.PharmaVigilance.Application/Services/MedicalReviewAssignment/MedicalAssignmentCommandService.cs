@@ -242,6 +242,18 @@ public class MedicalReviewAssignmentCommandService : IMedicalReviewAssignmentCom
             if (assignment == null)
                 throw new KeyNotFoundException($"Medical Review Assignment with ID {assignmentId} does not exist.");
 
+            var userId = _userContextService.GetUserId();
+
+            var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
+                                            .FirstOrDefaultAsync(sr => sr.UserId == userId)
+                ?? throw new UnauthorizedAccessException("User is not a section responsible.");
+
+            if (assignment.SectionResponsibleId != sectionResponsible.Id)
+                throw new UnauthorizedAccessException("Section Responsible does not have permission to delete this assignment.");
+
+            if (assignment.Status == ReviewAssignmentStatus.Completed)
+                throw new InvalidOperationException("A completed review cannot be unassigned.");
+
             var report = await _unitOfWork.GetRepository<AefiReport>().GetByIdAsync(assignment.AefiReportId);
 
             report.Status = ReportStatus.Submitted;
@@ -254,6 +266,10 @@ public class MedicalReviewAssignmentCommandService : IMedicalReviewAssignmentCom
             throw new InvalidOperationException($"Validation error: {ex.Message}", ex);
         }
         catch (KeyNotFoundException)
+        {
+            throw;
+        }
+        catch (UnauthorizedAccessException)
         {
             throw;
         }

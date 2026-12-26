@@ -54,6 +54,7 @@ public class UserController : ControllerBase
     /// <response code="403">Forbidden - you do not have permission to access this user.</response>
     /// <response code="404">User not found.</response>
     [HttpGet("{userId:Guid}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -79,6 +80,7 @@ public class UserController : ControllerBase
     /// <response code="403">Forbidden - requires administrator role.</response>
     /// <response code="404">User not found.</response>
     [HttpGet("search/{userName}")]
+    [Authorize(Roles = "Admin")]
     //[Authorize(Roles = "Supervisor")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -109,6 +111,7 @@ public class UserController : ControllerBase
     /// <response code="403">Forbidden - requires administrator role.</response>
     /// <response code="404">User not found.</response>
     [HttpDelete("{userId:Guid}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

@@ -25,6 +25,7 @@ public class MunicipalDashboardController : ControllerBase
 
 
     [HttpGet("overview")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -38,6 +39,7 @@ public class MunicipalDashboardController : ControllerBase
 
 
     [HttpGet("doctors-performance")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -53,6 +55,7 @@ public class MunicipalDashboardController : ControllerBase
 
 
     [HttpGet("stats_municipal")]
+    [Authorize(Roles = "SectionResponsible")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

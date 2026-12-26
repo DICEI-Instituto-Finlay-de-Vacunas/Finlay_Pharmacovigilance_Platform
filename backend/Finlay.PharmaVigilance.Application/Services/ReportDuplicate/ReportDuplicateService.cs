@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IRepository;
@@ -121,6 +122,21 @@ public class ReportDuplicateService : IReportDuplicateService
 
     public async Task<ReportDuplicateDetailDto> GetByIdAsync(Guid id)
     {
+        var userId = _userContextService.GetUserId();
+
+        var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
+            .FirstOrDefaultAsync(sr => sr.UserId == userId)
+            ?? throw new UnauthorizedAccessException("User is not a section responsible.");
+
+        var belongsToMunicipality = await _unitOfWork.GetRepository<ReportDuplicate>()
+            .GetAllByItems(d => d.Id == id
+                && d.AefiReportOriginal.VaccinatedSubject.MunicipalityId == sectionResponsible.MunicipalityId)
+            .AnyAsync();
+
+        // Same answer whether it does not exist or belongs to another municipality.
+        if (!belongsToMunicipality)
+            throw new KeyNotFoundException("Duplicate not found.");
+
         return await _reportDuplicate.GetDetailByIdAsync(id);
     }
 

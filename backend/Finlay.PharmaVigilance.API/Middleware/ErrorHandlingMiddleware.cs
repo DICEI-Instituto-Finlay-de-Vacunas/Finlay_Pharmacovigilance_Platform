@@ -7,10 +7,12 @@ namespace Finlay.PharmaVigilance.Api.Middleware;
 public class ErrorHandlingMiddleware
 {
     private readonly RequestDelegate _next;
+    private readonly ILogger<ErrorHandlingMiddleware> _logger;
 
-    public ErrorHandlingMiddleware(RequestDelegate next)
+    public ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger)
     {
         _next = next;
+        _logger = logger;
     }
 
     public async Task Invoke(HttpContext context)
@@ -25,7 +27,7 @@ public class ErrorHandlingMiddleware
         }
     }
 
-    private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+    private Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         var code = HttpStatusCode.InternalServerError;
         string type = "InternalServerError";
@@ -54,14 +56,17 @@ public class ErrorHandlingMiddleware
                 break;
 
             case UnauthorizedAccessException:
-                code = HttpStatusCode.Unauthorized;
-                type = "Unauthorized";
+                // Signed in but not allowed is 403; only a missing or invalid session is 401
+                // (the browser reacts to a 401 by renewing or closing the session).
+                var signedIn = context.User?.Identity?.IsAuthenticated == true;
+                code = signedIn ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized;
+                type = signedIn ? "Forbidden" : "Unauthorized";
                 message = exception.Message;
                 break;
 
             default:
-                // Para excepciones inesperadas, deja el mensaje genérico o agrega detalles según dev/prod
-                message = exception.Message;
+                // The detail stays in the server log; the client only gets the generic message.
+                _logger.LogError(exception, "Unhandled error on {Method} {Path}", context.Request.Method, context.Request.Path);
                 break;
         }
 

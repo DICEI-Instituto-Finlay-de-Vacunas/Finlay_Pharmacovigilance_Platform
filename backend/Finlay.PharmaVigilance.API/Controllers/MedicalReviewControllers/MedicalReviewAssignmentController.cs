@@ -41,6 +41,7 @@ public class MedicalReviewAssignmentController : ControllerBase
 
 
     [HttpDelete("delete")]
+    [Authorize(Roles = "SectionResponsible")]
     public async Task<IActionResult> DeleteAssigment([FromQuery] Guid assignmentId)
     {
         await _medicalReviewAssignmentCommandService.DeleteAsync(assignmentId);

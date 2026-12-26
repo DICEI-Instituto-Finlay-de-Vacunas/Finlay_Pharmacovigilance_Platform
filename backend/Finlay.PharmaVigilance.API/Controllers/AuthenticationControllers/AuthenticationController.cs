@@ -48,6 +48,7 @@ public class AuthenticationController : ControllerBase
 
     [HttpPost]
     [Route("login")]
+    [AllowAnonymous]
     public async Task<IActionResult> LoginUser(LoginUserDto loginDto)
     {
 
@@ -74,6 +75,7 @@ public class AuthenticationController : ControllerBase
 
     [HttpPost]
     [Route("register/admins")]
+    [AllowAnonymous]
     public async Task<IActionResult> RegisterAdmin(RegisterUserDto registerAdminDto)
     {
         if (!_adminRegistrationEnabled)
@@ -88,6 +90,7 @@ public class AuthenticationController : ControllerBase
     }
 
     [HttpPost("complete-registration")]
+    [AllowAnonymous]
     public async Task<IActionResult> Create(
         CompleteRegistrationDto dto
     )
@@ -98,6 +101,7 @@ public class AuthenticationController : ControllerBase
     }
 
     [HttpPost("refresh")]
+    [AllowAnonymous]
     public async Task<IActionResult> RefreshToken()
     {
         var refreshToken = Request.Cookies["refreshToken"];
@@ -128,6 +132,7 @@ public class AuthenticationController : ControllerBase
     }
 
     [HttpPost("logout")]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
         var refreshToken = Request.Cookies["refreshToken"];

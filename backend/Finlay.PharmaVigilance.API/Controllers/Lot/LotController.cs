@@ -47,6 +47,7 @@ public class LotController : ControllerBase
 
 
     [HttpGet("getByVaccine")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

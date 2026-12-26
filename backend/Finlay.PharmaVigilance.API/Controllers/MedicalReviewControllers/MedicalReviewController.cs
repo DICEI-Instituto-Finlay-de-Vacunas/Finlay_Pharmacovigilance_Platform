@@ -43,6 +43,7 @@ public class MedicalReviewController : ControllerBase
 
 
     [HttpDelete]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteMedicalReview(Guid id)
     {
         await _medicalReviewCommandService.DeleteAsync(id);

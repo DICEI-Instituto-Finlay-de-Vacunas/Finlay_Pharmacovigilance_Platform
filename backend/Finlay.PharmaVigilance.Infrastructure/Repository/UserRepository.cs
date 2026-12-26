@@ -23,7 +23,7 @@ public class UserRepository : IUserRepository
 
         // If no user is found, throw an exception
         if (user is null)
-            throw new Exception($"Error searching user: {elementId}");
+            throw new KeyNotFoundException("User not found.");
 
         return user;
     }
@@ -41,7 +41,7 @@ public class UserRepository : IUserRepository
                         .FirstOrDefaultAsync(u => u.Id == elementId);
 
         if (user is null)
-            throw new Exception($"Error deleting user: {elementId}");
+            throw new KeyNotFoundException("User not found.");
 
         // Use Identity's DeleteAsync to properly remove the user
         await _userManager.DeleteAsync(user);

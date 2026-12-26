@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Finlay.PharmaVigilance.Doma
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Finlay.PharmaVigilance.Infrastructure", "Finlay.PharmaVigilance.Infrastructure\Finlay.PharmaVigilance.Infrastructure.csproj", "{9EC2B7B0-AD0B-44EE-869D-3AEC05478F1F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Finlay.PharmaVigilance.Tests", "Finlay.PharmaVigilance.Tests\Finlay.PharmaVigilance.Tests.csproj", "{10072593-ABE2-4CEA-8497-2DB43923AA9C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{9EC2B7B0-AD0B-44EE-869D-3AEC05478F1F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9EC2B7B0-AD0B-44EE-869D-3AEC05478F1F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9EC2B7B0-AD0B-44EE-869D-3AEC05478F1F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{10072593-ABE2-4CEA-8497-2DB43923AA9C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{10072593-ABE2-4CEA-8497-2DB43923AA9C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{10072593-ABE2-4CEA-8497-2DB43923AA9C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{10072593-ABE2-4CEA-8497-2DB43923AA9C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

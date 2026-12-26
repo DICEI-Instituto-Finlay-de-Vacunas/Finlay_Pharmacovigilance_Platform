@@ -4,6 +4,10 @@
 > **Responsable:** Jabel Resendiz Aguirre  
 > **Versión del sistema:** v1.0.0
 
+> **Nota (enero de 2027):** estas cifras vienen de una versión anterior. Los proyectos de prueba que las produjeron
+> no están en el repositorio, así que no se pueden repetir ni dar por válidas para la versión actual. Las pruebas que
+> sí se pueden ejecutar están en el README.
+
 ---
 
 ## 🧪 Resumen General

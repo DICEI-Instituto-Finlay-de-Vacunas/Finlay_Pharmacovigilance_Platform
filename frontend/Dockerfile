@@ -1,21 +1,17 @@
-# Multi-stage Dockerfile for building and serving the Vite React frontend
-
-# Build stage
-FROM node:18-alpine AS builder
+# Builds the web app and serves it with Caddy, together with the API under /api,
+# so that the browser only ever talks to one domain.
+FROM node:22-alpine AS builder
 WORKDIR /app
-ENV NODE_ENV=production
-
-# Install dependencies (prefer npm ci when lockfile exists)
-COPY package*.json ./
-RUN npm ci --silent || npm install --silent
-
-# Copy source and build
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
+# Same domain as the page. The captcha key is public; empty means "no captcha service".
+ARG VITE_FRIENDLYCAPTCHA_SITE_KEY=
+ENV VITE_API_BASE_URL=/api \
+    VITE_FRIENDLYCAPTCHA_SITE_KEY=$VITE_FRIENDLYCAPTCHA_SITE_KEY
 RUN npm run build
 
-# Production stage: serve with nginx
-FROM nginx:stable-alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+FROM caddy:2-alpine
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=builder /app/dist /srv
+EXPOSE 80 443

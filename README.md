@@ -1,7 +1,7 @@
 # Finlay Pharmacovigilance Platform
 
 <div align="center">
-  <img src="finlay_backend/Finlay.PharmaVigilance.API/logo.png" alt="IFV logo" width="220" />
+  <img src="frontend/src/assets/images/logo.webp" alt="IFV logo" width="220" />
 </div>
 
 A digital platform designed for the capture, review, validation, and tracking of adverse events following vaccination, with a strong focus on public health safety, operational traceability, and institutional reporting workflows.
@@ -142,38 +142,22 @@ Step-by-step guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ---
 
-## 📊 Testing & Quality
+## Testing
 
-The platform has been tested across multiple dimensions:
-
-- **Performance:** Load testing with k6 (supports 70 concurrent users).
-- **Usability:** SUS score of 90/100 (Excelente).
-- **Accessibility:** WCAG 2.1 AA compliance (89-98 points).
-- **Code Coverage:** 92% backend, 68% frontend.
-
-For detailed results, see [`docs/test-results.md`](docs/test-results.md).
+The automated tests in this repository are the ones described in [Run it locally](#run-it-locally).
+[`docs/test-results.md`](docs/test-results.md) describes load, usability and coverage measurements from an earlier
+version; the projects that produced them are not in this repository, so they cannot be reproduced from here.
 
 ---
 
 ## Repository structure
 
 ```text
-Finlay_Pharmacovigilance_Platform/
-├── README.md
-├── finlay_backend/
-│   ├── Dockerfile
-│   ├── docker-compose.yml
-│   ├── README.md
-│   ├── Finlay.PharmaVigilance.API/
-│   ├── Finlay.PharmaVigilance.Application/
-│   ├── Finlay.PharmaVigilance.Domain/
-│   ├── Finlay.PharmaVigilance.Infrastructure/
-│   └── ...
-├── finlay_client/
-├── docs/
-├── Requests/
-├── Templates/
-└── test/
+├── compose.dev.yml   local copy with invented data
+├── backend/          API (.NET 8, clean architecture) and its tests
+├── frontend/         web app (React, Vite)
+├── finlay_client/    console client used to load sample data
+└── docs/             deployment, decisions, manuals
 ```
 
 ---
@@ -217,60 +201,42 @@ This platform is intended for:
 
 ---
 
-## Installation guide
+## Run it locally
 
-### Prerequisites
-
-Before running the project, make sure you have installed:
-
-- .NET 8 SDK
-- Docker Desktop or Docker Engine
-- Git
-- A terminal such as PowerShell, Git Bash, or Bash
-
-### 1. Clone the repository
+The only requirement is Docker. One command starts the database, the API and the web app with invented data:
 
 ```bash
-git clone https://github.com/JabelResendiz/Finlay_Pharmacovigilance_Platform.git
-cd Finlay_Pharmacovigilance_Platform
+docker compose -f compose.dev.yml up --build
 ```
 
-This project contains two main components: a backend API and a frontend web application. Each one has its own detailed installation and configuration guide.
+Open <http://localhost:8080>. Every account uses the password `Ficticia-2027!`:
 
-For the backend, please refer to the dedicated README file located at:
+| Role | Email |
+| --- | --- |
+| Administrator | `admin.ficticio@ejemplo.test` |
+| Municipal head (Playa) | `jefe.playa@ejemplo.test` |
+| Municipal head (Matanzas) | `jefe.matanzas@ejemplo.test` |
+| Medical reviewer | `medico1.playa@ejemplo.test`, `medico2.playa@ejemplo.test`, `medico1.matanzas@ejemplo.test` |
 
-[`backend/README.md`](backend/README.md)
+To start again from an empty database: `docker compose -f compose.dev.yml down -v`.
 
-For the frontend, please refer to the dedicated README file located at:
+### Work on the code
 
-[`frontend/README.md`](frontend/README.md)
-
-Please review the corresponding README for the component you wish to set up. They contain all the necessary steps, including environment variable configuration, database migrations, and service startup instructions.
-
----
-
-<!-- ## Docker-based startup
-
-The project includes a Docker Compose configuration for local development and testing.
-
-Commands:
+With the .NET 8 SDK and Node 22, keep only the database in Docker:
 
 ```bash
-cd finlay_backend
-docker compose up --build
+docker compose -f compose.dev.yml up -d mysql api
+cd frontend && npm ci && VITE_API_BASE_URL=http://localhost:5137/api npm run dev
 ```
 
-To stop services:
+### Tests
 
 ```bash
-docker compose down
+cd backend && dotnet test
 ```
 
-To remove volumes when resetting the environment:
-
-```bash
-docker compose down -v
-``` -->
+The tests start a throwaway MySQL in Docker. To use one that is already running, set
+`TEST_MYSQL="server=127.0.0.1;port=3307;uid=root;pwd=ficticia;"`; each run creates and deletes its own database.
 
 ---
 

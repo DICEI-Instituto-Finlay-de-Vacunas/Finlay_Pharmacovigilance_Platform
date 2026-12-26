@@ -7,3 +7,6 @@
 **/*.log
 **/.git
 docker-compose*.yml
+
+Finlay.PharmaVigilance.Tests
+Requests

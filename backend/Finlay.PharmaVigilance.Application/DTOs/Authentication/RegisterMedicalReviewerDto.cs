@@ -4,7 +4,7 @@ namespace Finlay.PharmaVigilance.Application.DTO.Authentication;
 /// <summary>
 /// DTO for registering a new Medical Reviewer user with their specific profile information.
 /// </summary>
-public class RegisterMedicalReviewerDto : RegisterUserDto
+public class RegisterMedicalReviewerDto : RegisterUserBaseDto
 {
     /// <summary>
     /// Health area where the Medical Reviewer works.

@@ -42,7 +42,6 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
   const [formData, setFormData] = useState({
     userName: "",
     email: "",
-    password: "",
     phoneNumber: "",
     institution: "",
     professionalLicense: "",
@@ -70,7 +69,6 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Error al obtener médicos revisores';
         toast.error(errorMessage);
-        console.error(error);
       } finally {
         setIsLoadingReviewers(false);
       }
@@ -119,11 +117,9 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
 
     const currentYearTwoDigits = new Date().getFullYear() % 100;
 
-    console.log(currentYearTwoDigits);
 
     const fullYear = year > currentYearTwoDigits ? 1900 + year : 2000 + year;
     
-    console.log(fullYear);
     if(month > 12 || month < 1)return false;
     if(day > 31 || day <1) return false;
     if([4,6,9,11].includes(month))return day<31;
@@ -254,7 +250,6 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
       const registrationData: DoctorRegistrationData = {
         userName: formData.userName,
         email: formData.email.trim(),
-        password: "Passwrod_123!",
         phoneNumber: formData.phoneNumber,
         institution: formData.institution.trim(),
         professionalLicense: formData.professionalLicense.trim(),
@@ -271,7 +266,6 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
         setFormData({
           userName: "",
           email: "",
-          password: "",
           phoneNumber: "",
           institution: "",
           professionalLicense: "",
@@ -309,7 +303,6 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
     setFormData({
       userName: "",
       email: "",
-      password: "",
       phoneNumber: "",
       institution: "",
       professionalLicense: "",

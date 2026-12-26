@@ -91,7 +91,6 @@ public class SectionResponsibleService : ISectionResponsibleService
 
     public async Task<PagedResultDto<SectionResponsibleResponseDto>> SearchByMunicipality(PagedRequestDto paged, int municipalityId)
     {
-        Console.WriteLine("898989");
 
         var query = _unitOfWork.GetRepository<SectionResponsible>()
                                         .GetAllByItems(src => src.MunicipalityId == municipalityId);
@@ -128,7 +127,6 @@ public class SectionResponsibleService : ISectionResponsibleService
         int? municipalityId)
     {
 
-        Console.WriteLine($"======================{municipalityId}=====================");
 
 
         var query = _unitOfWork.GetRepository<SectionResponsible>()

@@ -89,7 +89,7 @@ public class MedicalReviewerService : IMedicalReviewerService
             user.UserRole = UserRole.MedicalReviewer.ToString();
             user.EmailConfirmed = false;
 
-            var createdUser = await _identityManager.CreateUserAsync(user, registerDto.Password);
+            var createdUser = await _identityManager.CreateUserAsync(user, GenerateInitialPassword());
 
 
             if (createdUser == null)
@@ -129,6 +129,12 @@ public class MedicalReviewerService : IMedicalReviewerService
 
     }
 
+
+    /// <summary>
+    /// Random password that nobody knows: the reviewer sets their own when activating the account.
+    /// </summary>
+    private static string GenerateInitialPassword() =>
+        Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) + "aA1!";
 
     public async Task<IEnumerable<GetMedicalReviewerDto>> ListByMunicipalityAsync()
     {

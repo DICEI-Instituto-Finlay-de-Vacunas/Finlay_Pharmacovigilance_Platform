@@ -24,7 +24,7 @@ public class IdentityManager : IIdentityManager
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new Exception($"Error creating user: {errors}");
+            throw new InvalidOperationException($"Error creating user: {errors}");
         }
 
         return user;

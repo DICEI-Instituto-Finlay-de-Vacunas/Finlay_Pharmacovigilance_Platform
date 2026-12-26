@@ -148,7 +148,6 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
     }
   } catch (error) {
     toast.error("Error al cargar jefes de sección");
-    console.error(error);
   } finally {
     setIsLoadingData(false);
   }
@@ -301,7 +300,6 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
       const rawErrorMessage = error.backendData?.message || error.message;
       const errorMessage = translateBackendErrorMessage(rawErrorMessage) || rawErrorMessage || "Error desconocido";
       toast.error(errorMessage);
-      console.error("Error adding section responsible:", error);
     } finally {
       setIsLoading(false);
     }
@@ -530,7 +528,7 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
                   <Input
                     id="password"
                     type="password"
-                    placeholder="Password_123!"
+                    placeholder="Contraseña inicial"
                     value={formData.password}
                     onChange={(e) => {
                       setFormData({ ...formData, password: e.target.value });

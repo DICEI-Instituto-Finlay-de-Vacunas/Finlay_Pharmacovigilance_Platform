@@ -70,6 +70,10 @@ public class IdentityService : IIdentityService
         if (savedUser == null)
             throw new ArgumentNullException("invalid credentials");
 
+        // A reviewer account can only be used after its owner activates it and sets a password.
+        if (savedUser.UserRole == UserRole.MedicalReviewer.ToString() && !savedUser.EmailConfirmed)
+            throw new InvalidOperationException("The account has not been activated yet.");
+
         // generate token for the authenticate user
         var accessToken = await _jwtTokenGenerator.GenerateToken(savedUser);
 
@@ -134,16 +138,14 @@ public class IdentityService : IIdentityService
             .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
 
         if (storedToken == null)
-            throw new Exception("Invalid refresh token.");
+            throw new UnauthorizedAccessException("Invalid refresh token.");
 
         if (storedToken.Revoked)
-            throw new Exception("Refresh token revoked.");
+            throw new UnauthorizedAccessException("Refresh token revoked.");
 
         if (storedToken.ExpiresAt < DateTime.UtcNow)
-            throw new Exception("Refresh token expired.");
+            throw new UnauthorizedAccessException("Refresh token expired.");
 
-        // if (storedToken.User == null)
-        //     throw new Exception("========================Associated user not found for the refresh token.========================");
 
         var user = await _unitOfWork.UserRepository.GetByIdAsync(storedToken.UserId);
 
@@ -192,21 +194,21 @@ public class IdentityService : IIdentityService
     {
         var user = await _identityManager
                     .FindByEmailAsync(dto.Email)
-                    ?? throw new Exception("User not found");
+                    ?? throw new InvalidOperationException("Invalid activation data");
 
         var medicalReviewer = await _unitOfWork
             .GetRepository<MedicalReviewer>()
             .FirstOrDefaultAsync(
                 mr => mr.UserId == user.Id)
-            ?? throw new Exception("Medical reviewer not found");
+            ?? throw new InvalidOperationException("Invalid activation data");
 
         if (medicalReviewer.ProfessionalLicense != dto.ProfessionalNumber)
-            throw new Exception("Professional number is invalid");
+            throw new InvalidOperationException("Invalid activation data");
 
         var result = await _identityManager.ResetPassword(user, dto.Token, dto.Password);
 
         if (!result.Succeeded)
-            throw new Exception("Invalid token");
+            throw new InvalidOperationException("Invalid activation data");
 
         user.EmailConfirmed = true;
 

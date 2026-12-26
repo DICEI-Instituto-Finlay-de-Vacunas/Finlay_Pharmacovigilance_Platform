@@ -3,7 +3,6 @@ import { api } from './api';
 export interface DoctorRegistrationData {
   userName: string;
   email: string;
-  password: string;
   phoneNumber: string;
   institution: string;
   professionalLicense: string;

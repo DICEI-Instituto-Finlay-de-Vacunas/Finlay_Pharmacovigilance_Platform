@@ -34,7 +34,7 @@ public static class SeedVaccinationCenter
         var login = new
         {
             Email = "admin_email_3@example.com",
-            Password = "Password_123!"
+            Password = Config.SeedPassword
         };
 
         var response = await client.PostAsJsonAsync("/api/Authentication/login", login);

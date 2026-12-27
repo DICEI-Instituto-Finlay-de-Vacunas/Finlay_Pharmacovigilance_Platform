@@ -21,7 +21,7 @@ public static class User
             {
                 UserName = $"admin_username_{i}",
                 Email = $"admin_email_{i}@example.com",
-                Password = "Password_123!",
+                Password = Config.SeedPassword,
                 PhoneNumber = "12345678"
             };
 

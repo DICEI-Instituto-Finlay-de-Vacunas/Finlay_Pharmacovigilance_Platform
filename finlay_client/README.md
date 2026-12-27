@@ -74,6 +74,9 @@ dotnet run --project Finlay.PharmaVigilance.Client.csproj
 
 ## Seed commands
 
+Set `SEED_PASSWORD` first (environment or `finlay_client/.env`): the password of the invented accounts. It is never
+committed. The client only fills `http://localhost:5137` unless `API_BASE_URL` says otherwise. **Never point it to the online pilot.**
+
 The project includes a seeding flow for test data. A common example is:
 
 ```bash

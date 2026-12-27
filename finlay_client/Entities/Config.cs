@@ -1,32 +1,20 @@
-using System.Globalization;
-
+/// <summary>
+/// Read from the environment or from a .env file (never committed):
+///   API_BASE_URL    server to fill; only this computer unless said otherwise
+///   SEED_PASSWORD   password of the invented accounts; there is no default
+/// </summary>
 public static class Config
 {
-    private static readonly string[] EnvSearchPaths = new[]
-    {
-        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ".env"),
-        Path.Combine(Environment.CurrentDirectory, ".env")
-    };
+    public static string ApiBaseUrl => Read("API_BASE_URL") ?? "http://localhost:5137";
 
-    public static string ApiBaseUrl { get; private set; } = "https://backend-production-3a9c6.up.railway.app"; // Default
+    public static string SeedPassword => Read("SEED_PASSWORD")
+        ?? throw new InvalidOperationException("Set SEED_PASSWORD, in the environment or in .env, before filling a database.");
 
-    static Config()
-    {
-        foreach (var path in EnvSearchPaths)
-        {
-            if (!File.Exists(path))
-                continue;
-
-            var lines = File.ReadAllLines(path);
-            foreach (var line in lines)
-            {
-                var trimmed = line.Trim();
-                if (trimmed.StartsWith("API_BASE_URL=", StringComparison.OrdinalIgnoreCase))
-                {
-                    ApiBaseUrl = trimmed.Substring("API_BASE_URL=".Length).Trim();
-                    return;
-                }
-            }
-        }
-    }
+    private static string? Read(string name) =>
+        Environment.GetEnvironmentVariable(name) ?? new[] { AppDomain.CurrentDomain.BaseDirectory, Environment.CurrentDirectory }
+            .Select(folder => Path.Combine(folder, ".env"))
+            .Where(File.Exists)
+            .SelectMany(File.ReadAllLines)
+            .Select(line => line.Trim())
+            .FirstOrDefault(line => line.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase))?[(name.Length + 1)..].Trim();
 }

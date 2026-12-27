@@ -12,7 +12,7 @@ public static class SectionResponsibleSeed
     private static readonly AdminCredentials AdminCredentials = new()
     {
         Email = "admin_email_1@example.com",
-        Password = "Password_123!",
+        Password = Config.SeedPassword,
         UserName = "admin_username_1",
         PhoneNumber = "12345678"
     };

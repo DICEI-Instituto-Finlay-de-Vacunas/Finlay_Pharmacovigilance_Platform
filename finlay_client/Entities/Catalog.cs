@@ -44,7 +44,7 @@ public static class SeedCatalog
         var login = new
         {
             Email = "admin_email_1@example.com",
-            Password = "Password_123!",
+            Password = Config.SeedPassword,
             Token = "kasjdkajsklj"
         };
 

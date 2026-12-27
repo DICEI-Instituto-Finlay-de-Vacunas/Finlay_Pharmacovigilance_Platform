@@ -39,7 +39,7 @@ public static class SeedAssignment
         var login = new
         {
             Email = "resp2@example.com",
-            Password = "Password_123!"
+            Password = Config.SeedPassword
         };
 
         var response = await client.PostAsJsonAsync("/api/Authentication/login", login);

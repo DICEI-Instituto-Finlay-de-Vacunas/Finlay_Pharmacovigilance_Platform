@@ -18,7 +18,7 @@ public static class SeedData
                 {
                     UserName = $"responsable_{counter}_{NormalizeNameForUserName(p.Name)}",
                     Email = $"resp{counter}@example.com",
-                    Password = "Password_123!",
+                    Password = Config.SeedPassword,
                     PhoneNumber = $"55{counter:0000}",
                     ProvinceId = p.Id,
                     MunicipalityId = m.Id

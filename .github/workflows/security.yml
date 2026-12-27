@@ -1,0 +1,58 @@
+name: Security
+
+# On every push, and every Monday even if nobody pushes: a package that was fine last week may not
+# be fine today. What to do when it fails: docs/seguridad/dependencias-y-secretos.md
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  schedule:
+    - cron: "17 11 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore backend/Finlay.PharmaVigilance.sln
+      - name: No package with a critical or high vulnerability
+        run: |
+          dotnet list backend/Finlay.PharmaVigilance.sln package --vulnerable --include-transitive
+          dotnet list backend/Finlay.PharmaVigilance.sln package --vulnerable --include-transitive --format json > packages.json
+          jq -e '.projects | length > 0' packages.json > /dev/null
+          jq -e '[.. | objects | .severity? // empty | select(. == "High" or . == "Critical")] | length == 0' packages.json
+
+  web-packages:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: No package with a critical or high vulnerability
+        run: npm audit --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1
+      # Everything before this commit was reviewed by hand; what was found there has to be changed, not hidden.
+      REVIEWED: e6de311
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No secret in the code
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" dir /repo --redact --no-banner
+      - name: No secret in the new commits, even if a later one removes it
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --log-opts="$REVIEWED..HEAD" --redact --no-banner

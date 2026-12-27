@@ -1,0 +1,9 @@
+# Search for secrets, in CI and by hand: see docs/seguridad/dependencias-y-secretos.md
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Friendly Captcha site key: it is sent to every browser. The secret one lives only on the server"
+condition = "AND"
+paths = ['''^frontend/\.env\.production$''', '''/frontend/\.env\.production$''']
+regexes = ['''^FCM[A-Z0-9]+$''']

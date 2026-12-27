@@ -77,7 +77,7 @@ public static class MedicalReviewerSeed
             {
                 UserName = $"medico_{normalizedMunicipality}_{index}",
                 Email = $"medico_{normalizedMunicipality}_{sr.MunicipalityId}_{index}@example.com",
-                Password = "Password_123!",
+                Password = Config.SeedPassword,
                 PhoneNumber = $"55{sr.MunicipalityId:00}{index:00}{random.Next(10, 99)}",
                 Institution = $"Centro de Salud {municipalityName}",
                 ProfessionalLicense = $"MD-{random.Next(100000, 999999)}",

@@ -40,10 +40,16 @@ services:
       Demo__Seed: "true"
       Demo__Password: Ficticia-2027!
     ports: ["127.0.0.1:5137:5137"]
+    # So that "up --wait" means that it already answers.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5137 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q healthy <&3"]
+      interval: 2s
+      retries: 60
 
   web:
     build: ./frontend
-    depends_on: [api]
+    depends_on:
+      api: { condition: service_healthy }
     ports: ["127.0.0.1:8080:80"]
 
 volumes:

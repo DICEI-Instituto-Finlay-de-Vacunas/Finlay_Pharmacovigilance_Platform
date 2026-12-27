@@ -4,8 +4,11 @@ export const PASSWORD = process.env.E2E_PASSWORD ?? 'Ficticia-2027!';
 const BASE = process.env.E2E_URL ?? 'http://localhost:8080';
 
 let n = Date.now() % 1_000_000;
-/** Invented and different each time, so that no report looks like a repetition of another. */
-export const phone = () => `5${String(++n + Math.floor(Math.random() * 9) * 1_000_000).padStart(7, '0')}`;
+/**
+ * Invented and different each time, so that no report looks like a repetition of another. The first
+ * digit is the browser that runs the test: two at once must not invent the same person.
+ */
+export const phone = () => `5${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 10}${String(++n % 1_000_000).padStart(6, '0')}`;
 
 export const api = async (user: string) => {
   const anonymous = await request.newContext({ baseURL: BASE });

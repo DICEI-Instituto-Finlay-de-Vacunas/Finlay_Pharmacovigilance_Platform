@@ -1,0 +1,22 @@
+# Entre 5 y 8 preguntas. «correcta» es la posición de la respuesta buena, contando desde 1: cámbiela
+# de sitio de una pregunta a otra, y que ninguna respuesta se delate por ser la más larga.
+- pregunta: "[[La idea principal del taller]]"
+  opciones: ["[[Respuesta A]]", "[[Respuesta B]]", "[[Respuesta C]]"]
+  correcta: 2
+  porque: "[[Por qué es esa y no las otras.]]"
+- pregunta: "[[Quién responde de una decisión]]"
+  opciones: ["[[Respuesta A]]", "[[Respuesta B]]", "[[Respuesta C]]"]
+  correcta: 1
+  porque: "[[Por qué es esa y no las otras.]]"
+- pregunta: "[[Un caso como los de los ejercicios]]"
+  opciones: ["[[Respuesta A]]", "[[Respuesta B]]", "[[Respuesta C]]"]
+  correcta: 3
+  porque: "[[Por qué es esa y no las otras.]]"
+- pregunta: "[[Lo que la aplicación NO hace]]"
+  opciones: ["[[Respuesta A]]", "[[Respuesta B]]", "[[Respuesta C]]"]
+  correcta: 3
+  porque: "[[Por qué es esa y no las otras.]]"
+- pregunta: "[[Qué hacer si algo no se entiende]]"
+  opciones: ["[[Respuesta A]]", "[[Respuesta B]]", "[[Respuesta C]]"]
+  correcta: 2
+  porque: "[[Por qué es esa y no las otras.]]"

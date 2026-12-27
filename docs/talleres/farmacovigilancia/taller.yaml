@@ -1,0 +1,144 @@
+# Los datos del taller de Farmacovigilancia. Las cifras, las fechas, los nombres de las pantallas y
+# los de las cuentas se escriben aquí una sola vez; los textos los toman con {{ nombre }}.
+
+taller:
+  nombre: "Taller de Farmacovigilancia"
+  lema: "Que la familia pueda contarlo, y que el médico pueda actuar, también sin luz"
+  fichero: "Taller-Farmacovigilancia"
+  organizacion: "Grupo de Ciencia de Datos · DICEI · Instituto Finlay de Vacunas"
+  aviso: "Datos ficticios"
+  aviso_largo: "Todos los datos de este material son inventados: personas, vacunas, lotes y teléfonos."
+  fecha: "Febrero de 2027"
+
+# La dirección definitiva de la plataforma, por ejemplo "https://farmacovigilancia.ejemplo.cu".
+# Mientras esté vacía, la guía de la familia y el vídeo salen con el hueco. Al escribirla aquí y
+# ejecutar «python hacer_todo.py», el código QR se pone solo.
+direccion: ""
+
+marca:
+  logo: "marca/logo.webp"
+  colores: {oscuro: "#0B2545", fondo: "#071A33", principal: "#0A4B8F", claro: "#7CB7EE"}
+
+incluir:
+  casos: "../../../backend/Finlay.PharmaVigilance.Infrastructure/Initializer/practice-cases.json"
+  municipios: "../../../frontend/src/app/data/municipalities.json"
+  version: "capturas/version.json"
+  fichas: "fichas.yaml"
+  ejercicios: "ejercicios.yaml"
+  evaluacion: "evaluacion.yaml"
+
+# La instancia de práctica (compose.practica.yml). Nunca la plataforma real.
+practica:
+  direccion: "http://localhost:8090"
+  clave: "Practica-2027!"
+  correo: "ejemplo.test"
+  rotulo: "PRÁCTICA · Todo es inventado. No escriba datos de personas reales."
+  parejas: 12
+
+sesiones:
+  medicos:
+    minutos: 70
+    bloques:
+      - {id: bienvenida, titulo: "Bienvenida", minutos: 4, que: "Presentarse, objetivos y reglas"}
+      - {id: cambia, titulo: "Qué cambia y por qué", minutos: 9, que: "Por qué se simplificó y qué se espera de cada quien"}
+      - {id: ej1, titulo: "Ejercicio 1. Reportar sin conexión", minutos: 11, que: "Por parejas, con el teléfono o el ordenador"}
+      - {id: ej2, titulo: "Ejercicio 2. Revisar con datos que faltan", minutos: 14, que: "Por parejas: una persona es el médico y la otra, la madre"}
+      - {id: ej3, titulo: "Ejercicio 3. Un caso grave y un posible repetido", minutos: 12, que: "Por parejas"}
+      - {id: ej4, titulo: "Ejercicio 4. Pasar una hoja de papel", minutos: 9, que: "Por parejas"}
+      - {id: evaluacion, titulo: "Evaluación", minutos: 7, que: "Siete preguntas y corrección en común"}
+      - {id: cierre, titulo: "Opinión y cierre", minutos: 4, que: "Hoja de opinión y dudas"}
+  jefes:
+    minutos: 30
+    bloques:
+      - {id: j_inicio, titulo: "Lo que ve el jefe municipal", minutos: 6, que: "Recorrido por las cinco pestañas"}
+      - {id: ej5, titulo: "Ejercicio 5. Reasignar un reporte atrasado", minutos: 13, que: "Por parejas, con la cuenta de jefe"}
+      - {id: j_seguimiento, titulo: "Seguimiento de cada semana", minutos: 6, que: "Qué mirar, cuándo y a quién llamar"}
+      - {id: j_cierre, titulo: "Dudas y cierre", minutos: 5, que: "Preguntas y hoja de opinión"}
+
+# Lo que se ve al empezar con una cuenta de práctica. Lo comprueba «aplicacion.py ejercicios».
+cifras:
+  por_revisar: 2
+  sin_asignar: 1
+  atrasados: 1
+  repetidos: 1
+  pantallas: 3
+  respuestas: 7
+  datos_antes: 23
+  pantallas_antes: 5
+  horas_grave: 24
+  dias_normal: 7
+  dias_borrador: 7
+
+# Los nombres, tal como los escribe la aplicación.
+menu:
+  entrar: "Entrar"
+  mis_reportes: "Mis reportes"
+  pasar: "Pasar un reporte"
+  reportes: "Reportes"
+  medicos: "Médicos"
+  salir: "Salir"
+pestanas:
+  por_revisar: "Por revisar"
+  cerrados: "Cerrados"
+  sin_asignar: "Sin asignar"
+  atrasados: "Atrasados"
+  en_revision: "En revisión"
+  repetidos: "¿Repetidos?"
+botones:
+  reportar: "Reportar lo que pasó"
+  siguiente: "Siguiente"
+  enviar: "Enviar"
+  enviar_ahora: "Enviar ahora"
+  llamen: "Prefiero que me llamen"
+  seguir: "Seguir donde lo dejé"
+  ver_como_va: "Ver cómo va"
+  anadir: "Añadir datos"
+  imprimir: "Imprimir"
+  cerrar: "Cerrar el reporte"
+  asignar: "Asignar"
+  reasignar: "Reasignar"
+  mismo: "Es el mismo caso"
+  dos: "Son dos casos"
+  leer: "Ver lo que contaron"
+  tutorial: "Ver cómo se hace"
+letreros:
+  guardado: "Guardado"
+  pendiente: "Pendiente de enviar"
+  enviado: "Enviado. Gracias."
+  evaluado: "Evaluado. Pendiente de enviar"
+  no_informado: "No informado"
+  no_se: "No sé cuál"
+  dias: "Hace unos días"
+  no_me_acuerdo: "No me acuerdo"
+  contado: "Lo que contó la familia"
+  datos: "Datos del caso"
+  evaluacion: "Su evaluación"
+  consecuencias: "Consecuencias, laboratorio y códigos"
+  alarma: "Señales de alarma"
+  atrasado: "Atrasado"
+
+kit:
+  - carpeta: 1-para-quien-facilita
+    titulo: "Para quien facilita"
+    para: "Empiece por el guion: cómo preparar la sala, qué decir en cada bloque y qué hacer si se va la luz."
+  - carpeta: 2-presentacion
+    titulo: "Presentación"
+    para: "Use la versión del navegador: tiene recorridos y preguntas. Si el equipo no la abre, use PowerPoint o el PDF."
+  - carpeta: 3-guias-de-una-pagina
+    titulo: "Guías de una página"
+    para: "Familia (con la hoja de papel al dorso), médico y jefe municipal. Se imprimen en blanco y negro."
+  - carpeta: 4-practica-interactiva
+    titulo: "Práctica interactiva"
+    para: "Ejercicios que se corrigen solos, sin conexión y sin cuenta. Sirve antes, después o en lugar del taller."
+  - carpeta: 5-para-participantes
+    titulo: "Hojas para participantes"
+    para: "Una tarjeta por pareja, y una hoja de cada para cada persona: ejercicios, evaluación y opinión."
+  - carpeta: 6-en-papel
+    titulo: "El taller en papel"
+    para: "Si se va la luz del todo. Imprima un juego por pareja antes del taller."
+  - carpeta: 7-videos
+    titulo: "Vídeos"
+    para: "Tres vídeos con subtítulos, sin sonido. El primero es para las familias: vertical, de menos de un minuto."
+  - carpeta: 8-por-validar
+    titulo: "Por validar"
+    para: "Los textos con contenido de salud, para que los médicos del Instituto los aprueben o los corrijan."

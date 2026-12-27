@@ -1,0 +1,50 @@
+# Siete preguntas. «correcta» es la posición de la respuesta buena, contando desde 1.
+- pregunta: "Una familia pulsa «{{ botones.enviar }}» sin conexión. ¿Qué pasa?"
+  opciones:
+    - "Se pierde: tiene que escribirlo otra vez."
+    - "Queda guardado en su teléfono y se envía cuando abra la página con conexión."
+    - "Se envía solo, aunque no vuelva a abrir la página."
+  correcta: 2
+  porque: "La pantalla dice «{{ letreros.guardado }}». Hay que abrir la página otra vez con conexión: el teléfono no lo envía por su cuenta."
+- pregunta: "La madre no recuerda qué vacuna fue. ¿Qué hace la familia en el autorreporte?"
+  opciones:
+    - "Elige la que le parezca más probable."
+    - "Espera a encontrar la tarjeta."
+    - "Marca «{{ letreros.no_se }}» y envía el reporte."
+  correcta: 3
+  porque: "«No lo sé» es una respuesta válida. La vacuna se averigua después."
+- pregunta: "La madre duda entre la primera dosis y la segunda. ¿Qué escribe el médico?"
+  opciones:
+    - "Lo deja como «{{ letreros.no_informado }}»."
+    - "«Segunda», que es lo primero que dijo."
+    - "«Primera», por la edad."
+  correcta: 1
+  porque: "Un hueco se puede completar más tarde. Un dato inventado parece verdadero y nadie lo vuelve a mirar."
+- pregunta: "En su lista hay seis reportes. ¿Cuál abre primero?"
+  opciones:
+    - "El que llegó primero."
+    - "El que tiene «{{ letreros.alarma }}»."
+    - "El que tiene menos datos que completar."
+  correcta: 2
+  porque: "La lista ya los ordena así. Tienen el plazo más corto: {{ cifras.horas_grave }} horas."
+- pregunta: "Está revisando un reporte y se va la conexión. ¿Qué hace?"
+  opciones:
+    - "Sigue y lo cierra: se enviará cuando vuelva."
+    - "Copia todo en un papel y empieza de nuevo más tarde."
+    - "Pulsa «{{ menu.salir }}» y espera."
+  correcta: 1
+  porque: "Lo escrito se guarda solo en el equipo. En cambio, si sale con algo pendiente, se borra: la aplicación avisa antes."
+- pregunta: "Dos reportes tienen el mismo nombre y la misma vacuna. ¿Quién decide si son el mismo caso?"
+  opciones:
+    - "La plataforma, que borra uno."
+    - "La familia."
+    - "El jefe municipal, después de leer los dos."
+  correcta: 3
+  porque: "La plataforma solo avisa del parecido. Nada se borra."
+- pregunta: "Un médico lleva días sin responder y tiene un reporte atrasado. ¿Qué es lo primero?"
+  opciones:
+    - "Llamarlo, y reasignar si no puede atenderlo."
+    - "Esperar a que vuelva la electricidad."
+    - "Pedir a la familia que lo envíe otra vez."
+  correcta: 1
+  porque: "Puede tener la evaluación guardada en su equipo, sin enviar. Si no puede, el reporte pasa a otro médico."

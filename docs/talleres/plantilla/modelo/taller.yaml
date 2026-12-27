@@ -1,0 +1,52 @@
+# Los datos del taller. Cifras, fechas y nombres de pantallas se escriben aquí una sola vez; los
+# demás archivos los toman con {{ nombre }}. Lo que está entre dobles corchetes está por escribir.
+
+taller:
+  nombre: "NOMBRE"
+  lema: "LEMA"
+  fichero: "FICHERO"
+  organizacion: "ORGANIZACION"
+  aviso: "Datos ficticios"
+  aviso_largo: "Todos los datos de este material son inventados. No corresponden a ninguna persona ni producto real."
+  fecha: "[[mes y año]]"
+
+# De estos cuatro colores salen los demás. Si uno no se lee sobre su fondo, se oscurece o se aclara solo.
+marca:
+  logo: "marca/logo.svg"
+  colores:
+    oscuro: "OSCURO"
+    fondo: "FONDO"
+    principal: "PRINCIPAL"
+    claro: "CLARO"
+
+incluir:
+  ejercicios: "ejercicios.yaml"
+  evaluacion: "evaluacion.yaml"
+
+aplicacion:
+  nombre: "[[nombre de la aplicación]]"
+  version: "[[versión con la que se hizo]]"
+
+# Los minutos de cada bloque tienen que sumar los de la sesión: generar.py lo comprueba.
+sesiones:
+  larga:
+    minutos: 120
+    bloques:
+      - {id: bienvenida, titulo: "Bienvenida", minutos: 10, que: "Presentarse, objetivos y reglas"}
+      - {id: que_es, titulo: "Qué es y qué no es", minutos: 20, que: "Para qué sirve y quién decide"}
+      - {id: ej1, titulo: "Ejercicio 1", minutos: 30, que: "En la aplicación, por parejas"}
+      - {id: pausa, titulo: "Pausa", minutos: 10, que: "Dejar abierta la sesión de cada equipo"}
+      - {id: ej2, titulo: "Ejercicio 2", minutos: 30, que: "En la aplicación, por parejas"}
+      - {id: evaluacion, titulo: "Evaluación", minutos: 12, que: "Preguntas y corrección en común"}
+      - {id: cierre, titulo: "Opinión y cierre", minutos: 8, que: "Hoja de opinión y próximos pasos"}
+
+# Las cifras que se citan en más de un sitio.
+cifras:
+  casos: 3
+
+# Las carpetas del kit, en el orden en que se abren. Si añade una pieza, añada su carpeta.
+kit:
+  - {carpeta: 1-para-quien-facilita, titulo: "Para quien facilita", para: "Empiece por el guion: qué preparar, qué decir y qué hacer si algo falla."}
+  - {carpeta: 2-presentacion, titulo: "Presentación", para: "Use la versión del navegador. Si el equipo no la abre, use PowerPoint o el PDF."}
+  - {carpeta: 4-practica-interactiva, titulo: "Práctica interactiva", para: "Ejercicios que se corrigen solos, sin conexión."}
+  - {carpeta: 5-para-participantes, titulo: "Hojas para participantes", para: "Imprima una de cada para cada persona."}

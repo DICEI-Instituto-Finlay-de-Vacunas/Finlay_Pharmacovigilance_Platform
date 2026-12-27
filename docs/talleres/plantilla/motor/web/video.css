@@ -1,0 +1,21 @@
+*{box-sizing:border-box;margin:0}
+body{width:1920px;font-family:Inter,Arial,sans-serif;color:#fff;background:var(--oscuro);display:flex;flex-direction:column;justify-content:center}
+.tarjeta{height:1080px;padding:0 150px}
+.tarjeta img{height:150px;align-self:flex-start;background:#fff;border-radius:28px;padding:20px;margin-bottom:44px}
+.taller{font-size:44px;font-weight:600;color:var(--claro-sobre-oscuro);margin-bottom:16px}
+h1{font:700 104px/1.12 'Space Grotesk',Arial;text-wrap:balance;margin-bottom:40px}
+li{font-size:54px;line-height:1.35;margin-bottom:26px}
+li::marker{color:var(--claro-sobre-oscuro)}
+.aviso{font-size:34px;line-height:1.4;color:#CBD5E1;margin-top:20px}
+.banda{height:150px;align-items:center;text-align:center;border-top:6px solid var(--claro)}
+.banda p{font-size:44px;font-weight:600;line-height:1.24;max-width:1780px;text-wrap:balance}
+/* The screen of a phone */
+.vertical{width:1080px}
+.vertical.tarjeta{height:1920px;padding:0 80px}
+.vertical h1{font-size:112px}
+.vertical li{font-size:60px}
+.vertical .taller{font-size:46px}
+.vertical .aviso{font-size:38px}
+.vertical.banda{height:400px;padding:0 50px}
+.vertical.banda p{font-size:62px}
+.banda small{font-size:32px;color:#CBD5E1;margin-top:18px}

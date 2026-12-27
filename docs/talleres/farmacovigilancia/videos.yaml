@@ -1,0 +1,113 @@
+{% macro entra(cuenta, espera) %}[{ir: /login}, {escribe: {en: 'role=textbox[name="Correo"]', texto: '{{ cuenta }}@{{ practica.correo }}'}}, {escribe: {en: 'input[type=password]', texto: '{{ practica.clave }}'}}, {pulsa: 'role=button[name="{{ menu.entrar }}"]'}, {espera_a: '{{ espera }}'}, {lista_sin_red: true}]{% endmacro %}
+# Los vídeos, grabados en la instancia de práctica. No llevan voz: lo que se cuenta va en «dice»,
+# debajo de la pantalla. Cada escena dura lo que se tarda en leerla, o lo que tardan sus acciones.
+videos:
+  - nombre: 1-Como-contar-lo-que-pasa
+    titulo: "Cómo contar lo que pasa"
+    formato: vertical
+    limite: 60
+    sobretitulo: "Farmacovigilancia"
+    rotulo: "Ejemplo con datos inventados"
+    # Es para las familias: el rótulo de la práctica las confundiría. En su lugar va el de abajo.
+    oculta: '[data-testid=pilot]'
+    despedida: "Cuéntelo"
+    cierre:
+      - "{{ (direccion | replace('https://', '')) if direccion else 'Pida la dirección en su consultorio' }}"
+      - "Son unos dos minutos, sin registrarse"
+      - "Si es una urgencia, primero al médico"
+    escenas:
+      - dice: "¿Algo no va bien después de una vacuna? Cuéntelo."
+        antes: [{ir: /}, {lista_sin_red: true}]
+      - dice: "Toque «{{ botones.reportar }}». No hay que registrarse."
+        acciones: [{pulsa: 'role=link[name="{{ botones.reportar }}"]'}]
+      - dice: "Si le cuesta respirar, convulsiona o se desmaya: primero, al médico."
+        acciones: [{senala: 'label:has-text("Le cuesta respirar")'}]
+      - dice: "Marque lo que pasa."
+        acciones: [{pulsa: 'label:has-text("Fiebre")'}]
+      - dice: "¿No sabe qué vacuna fue? También vale."
+        antes: [{pulsa: 'role=button[name="{{ botones.siguiente }}"]'}]
+        acciones: [{pulsa: 'label:has-text("{{ letreros.no_se }}")'}, {pulsa: 'label:has-text("{{ letreros.dias }}")'}]
+      - dice: "Diga a quién le pasó y deje un teléfono."
+        antes: [{pulsa: 'role=button[name="{{ botones.siguiente }}"]'}]
+        acciones:
+          - escribe: {en: 'role=textbox[name=/Nombre o iniciales/]', texto: 'P. E.'}
+          - escribe: {en: 'role=textbox[name="Edad"]', texto: '2'}
+          - pulsa: 'label:has-text("Hombre")'
+          - escribe: {en: 'input[type=tel]', texto: '50000008'}
+      - dice: "¿Se fue la conexión? Envíe igual."
+        antes: [{red: false}]
+        acciones: [{pulsa: 'role=button[name="{{ botones.enviar }}"]'}, {espera_a: 'text={{ letreros.pendiente }}'}]
+      - dice: "Queda guardado en el teléfono. No se pierde."
+      - dice: "Cuando tenga conexión, abra la página otra vez y se envía."
+        antes: [{red: true}, {ir: /track-report}]
+        acciones: [{espera_a: 'text=/Enviado. Código/'}]
+      - dice: "Anote el código. Un médico lo va a leer."
+        acciones: [{senala: 'text=/Enviado. Código/'}]
+
+  - nombre: 2-Revisar-un-reporte
+    titulo: "Revisar un reporte"
+    sobretitulo: "Para médicos"
+    cierre:
+      - "Primero, las señales de alarma"
+      - "Lo que no se sabe se deja en «{{ letreros.no_informado }}»"
+      - "Sin conexión también se termina"
+    escenas:
+      - dice: "Esta es la lista del médico. Los reportes con señales de alarma salen arriba."
+        antes: {{ entra('medico10', 'text=' ~ fichas.lucia.persona) }}
+        acciones: [{senala: 'text={{ letreros.alarma }} >> nth=0'}]
+      - dice: "Abra {{ fichas.mateo.persona }}. Antes de escribir nada, llame: hay que saber si ya lo atienden."
+        acciones: [{pulsa: 'role=link[name=/{{ fichas.mateo.persona }}/]'}, {espera_a: 'text={{ letreros.contado }}'}, {senala: 'role=link[name=/Llamar al/]'}]
+      - dice: "Ahora, un reporte con muchos huecos. Arriba está lo que contó la familia, con sus palabras."
+        antes: [{pulsa: 'text=Volver a mis reportes'}, {pulsa: 'role=link[name=/{{ fichas.lucia.persona }}/]'}, {espera_a: 'text={{ letreros.contado }}'}]
+        acciones: [{senala: 'blockquote'}]
+      - dice: "No sabe qué vacuna fue. Eso cambia la evaluación, así que se llama."
+        acciones: [{senala: 'role=link[name=/Llamar al/]'}]
+      - dice: "Se va la conexión. No importa: la pantalla sigue abierta y todo se guarda en este equipo."
+        antes: [{red: false}]
+      - dice: "La madre encontró la tarjeta. Se escribe lo que ella lee: la vacuna y el lote."
+        acciones:
+          - elige: {en: 'role=combobox[name="Completar: vaccineId"]', opcion: 'Vacuna ficticia B'}
+          - escribe: {en: 'role=textbox[name="Completar: lot"]', texto: 'FICT-B-01'}
+      - dice: "La dosis no la recuerda. Se queda en «{{ letreros.no_informado }}»: un dato inventado es peor que un hueco."
+        acciones: [{senala: 'role=combobox[name="Completar: doseNumber"]'}]
+      - dice: "Al final, su evaluación: causalidad y relevancia. Aquí son un ejemplo; las decide cada médico."
+        acciones: [{pulsa: 'label:has-text("No se puede evaluar")'}, {pulsa: 'label:has-text("Evento esperado")'}]
+      - dice: "Pulse «{{ botones.cerrar }}»."
+        acciones: [{pulsa: 'role=button[name="{{ botones.cerrar }}"]'}, {espera_a: 'text={{ letreros.evaluado }}'}]
+      - dice: "Dice «{{ letreros.evaluado }}». Está hecho, y guardado en el equipo."
+        acciones: [{senala: 'text={{ letreros.evaluado }}'}]
+      - dice: "Vuelve la conexión, y se envía solo."
+        antes: [{red: true}]
+        acciones: [{hasta_que_no: 'text={{ letreros.evaluado }}'}]
+      - dice: "¿Le dieron una hoja de papel? En «{{ menu.pasar }}» se copia, en el mismo orden."
+        acciones: [{pulsa: 'role=link[name="{{ menu.pasar }}"]'}, {espera_a: 'text=¿Cómo llegó este reporte?'}, {senala: 'label:has-text("En papel")'}]
+
+  - nombre: 3-Asignar-y-dar-seguimiento
+    titulo: "Asignar y dar seguimiento"
+    sobretitulo: "Para jefes municipales"
+    cierre:
+      - "Tres pestañas a cero: el municipio está al día"
+      - "Antes de reasignar, llame al médico"
+      - "Antes de decir «repetido», lea los dos"
+    escenas:
+      - dice: "Esta es la pantalla del jefe municipal. Tres pestañas llevan un número: es lo que hay pendiente."
+        antes: {{ entra('jefe9', 'text=Daniela Ejemplo') }}
+        acciones: [{senala: 'role=button[name=/{{ pestanas.sin_asignar }}/]'}, {senala: 'role=button[name=/{{ pestanas.atrasados }}/]'}, {senala: 'role=button[name=/Repetidos/]'}]
+      - dice: "Empiece por «{{ pestanas.repetidos }}». Estos dos reportes tienen el mismo nombre y la misma vacuna."
+        acciones: [{pulsa: 'role=button[name=/Repetidos/]'}, {espera_a: 'text=¿Cuentan lo mismo'}]
+      - dice: "Antes de decidir, lea lo que contaron."
+        acciones: [{pulsa: 'role=link[name=/Ver el reporte/] >> nth=1'}, {espera_a: 'blockquote'}]
+      - dice: "«Se fue la luz y no sé si el otro reporte llegó». Es el mismo caso."
+        acciones: [{senala: 'blockquote'}]
+      - dice: "Pulse «{{ botones.mismo }}». El segundo se cierra, pero no se borra."
+        antes: [{ir: '/manage-reports?ver=repetidos'}, {espera_a: 'text=¿Cuentan lo mismo'}]
+        acciones: [{pulsa: 'role=button[name="{{ botones.mismo }}"]'}, {espera_a: 'text=Anotado'}]
+      - dice: "En «{{ pestanas.sin_asignar }}» queda uno. Elija un médico y pulse «{{ botones.asignar }}»."
+        acciones: [{pulsa: 'role=button[name=/{{ pestanas.sin_asignar }}/]'}, {espera_a: 'text=Daniela Ejemplo'}, {elige: {en: 'role=listitem >> select', opcion: 'medico9'}}, {pulsa: 'role=button[name="{{ botones.asignar }}"]'}, {espera_a: 'text=/es ahora de/'}]
+      - dice: "En «{{ pestanas.atrasados }}», mire quién lo tiene y desde cuándo."
+        acciones: [{pulsa: 'role=button[name=/{{ pestanas.atrasados }}/]'}, {espera_a: 'text=Andrés Ejemplo'}, {senala: 'text=/Lo tiene/'}]
+      - dice: "Llame antes de quitárselo: puede tenerlo evaluado y guardado en su equipo, sin enviar."
+      - dice: "Está sin luz y no puede atenderlo. Elija a otro médico y pulse «{{ botones.reasignar }}»."
+        acciones: [{elige: {en: 'role=listitem >> select', opcion: 'medico9'}}, {pulsa: 'role=button[name="{{ botones.reasignar }}"]'}, {espera_a: 'text=/es ahora de/'}]
+      - dice: "Los números están a cero. En «{{ pestanas.en_revision }}» se ve quién tiene cada reporte."
+        acciones: [{pulsa: 'role=button[name="{{ pestanas.en_revision }}"]'}, {espera_a: 'text=/Lo tiene/'}]

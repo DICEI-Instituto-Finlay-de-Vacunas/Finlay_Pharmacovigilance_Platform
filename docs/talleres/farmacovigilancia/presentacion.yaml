@@ -1,0 +1,219 @@
+# La presentación de socialización y del taller. «corta: true» marca la versión de socialización:
+# qué cambia, por qué y qué se espera de cada quien, sin los ejercicios (tecla V).
+- tipo: portada
+  titulo: "{{ taller.nombre }}"
+  texto: "{{ taller.lema }}"
+  corta: true
+  notas: "Dé la bienvenida. Diga que todo lo que van a ver es inventado: las personas, las vacunas y los teléfonos. Y que hoy se va a ir la conexión varias veces, a propósito."
+
+- tipo: puntos
+  titulo: "Al terminar sabrá…"
+  puntos:
+    - "Seguir trabajando **sin luz y sin conexión**"
+    - "Revisar un reporte **sin inventar** lo que falta"
+    - "Atender primero lo grave"
+    - "Pasar una hoja de papel"
+  notas: "Pregunte: ¿cuándo fue la última vez que se quedaron sin luz a mitad de un trabajo? ¿Qué perdieron? Recoja dos respuestas y vuelva a ellas al cierre."
+
+- tipo: puntos
+  titulo: "Por qué se simplificó"
+  corta: true
+  puntos:
+    - "En el encuentro preliminar la vieron **demasiado rígida**"
+    - "Una familia con un niño enfermo no tiene tiempo de rellenarlo todo"
+    - "Sin conexión no se podía enviar, y lo escrito se perdía"
+  clave: "Entre un dato completo y que la familia pueda enviar, gana lo segundo."
+  notas: "No lo suavice: tenían razón. Es la forma de que hoy también digan lo que no les gusta."
+
+- tipo: comparacion
+  titulo: "Lo que contesta la familia"
+  corta: true
+  izquierda:
+    titulo: "Antes"
+    puntos: ["{{ cifras.datos_antes }} datos obligatorios", "{{ cifras.pantallas_antes }} pantallas", "Con la tarjeta delante", "Solo con conexión"]
+  derecha:
+    titulo: "Ahora"
+    puntos: ["**{{ cifras.respuestas }}** respuestas como mucho", "**{{ cifras.pantallas }}** pantallas", "«No lo sé» también vale", "Con conexión o sin ella"]
+  clave: "Lo que falta lo completa el médico, si se puede saber."
+  notas: "Las cifras de antes y de ahora están contadas sobre la aplicación, en docs/autorreporte/formulario-minimo.md."
+
+- tipo: puntos
+  titulo: "Qué se espera de cada quien"
+  corta: true
+  puntos:
+    - "**La familia** cuenta lo que pasó, con lo que sepa"
+    - "**El médico** llama si hace falta, completa y evalúa"
+    - "**El jefe municipal** asigna y mira que nada se atrase"
+    - "**Todos**: lo que no se sabe se deja en blanco"
+  notas: "La plataforma no diagnostica ni decide si la vacuna causó algo. Tampoco sustituye a las urgencias."
+
+- tipo: pregunta
+  pregunta: "La madre no recuerda qué vacuna fue. ¿Puede enviar el reporte?"
+  corta: true
+  opciones:
+    - "No: primero tiene que buscar la tarjeta"
+    - "Sí: marca «{{ letreros.no_se }}» y lo envía"
+    - "Sí, pero tiene que elegir una de la lista"
+  correcta: 2
+  porque: "La vacuna se averigua después. Una elegida al azar parecería verdadera."
+  notas: "Vote a mano alzada antes de enseñar la respuesta."
+
+- tipo: recorrido
+  titulo: "El autorreporte"
+  corta: true
+  captura: portada
+  pasos:
+    - {zona: reportar, pide: "Es una madre con prisa. ¿Dónde pulsa?", explica: "«{{ botones.reportar }}». No hay que registrarse."}
+    - {captura: sintomas, zona: fiebre, pide: "Su hijo tiene fiebre. ¿Dónde lo dice?", explica: "Marca «Fiebre». Si no está en la lista, lo cuenta con sus palabras."}
+    - {captura: vacuna, zona: no_se, pide: "No sabe qué vacuna fue. ¿Y ahora?", explica: "«{{ letreros.no_se }}». Es la primera opción, a propósito."}
+    - {captura: guardado, zona: pendiente, pide: "Pulsó «{{ botones.enviar }}» sin conexión. ¿Dónde se entera?", explica: "«{{ letreros.guardado }}» y «{{ letreros.pendiente }}». Nunca dice «Enviado» si no llegó."}
+  notas: "Pida a alguien de la sala que diga dónde pulsaría. Con la flecha derecha se enseña el sitio. Fíjese en el rótulo de arriba: así se reconoce la práctica."
+
+- tipo: comparacion
+  titulo: "Guardado no es enviado"
+  corta: true
+  izquierda:
+    titulo: "«{{ letreros.guardado }}»"
+    puntos: ["Está en el teléfono", "Falta enviarlo", "Hay que **abrir la página** con conexión"]
+  derecha:
+    titulo: "«Enviado»"
+    puntos: ["Llegó, y una sola vez", "Tiene **código**", "Lo va a leer un médico"]
+  clave: "Explíqueselo así a la familia que le pregunte en el consultorio."
+  notas: "El envío no ocurre con la página cerrada: hay teléfonos que no lo permiten. Por eso no lo prometemos."
+
+{% macro ejercicio(n) %}
+{% set e = ejercicios[n - 1] %}
+- tipo: ejercicio
+  numero: {{ e.numero }}
+  titulo: "{{ e.corto | default(e.titulo) }}"
+  minutos: {{ e.minutos }}
+{% endmacro %}
+{{ ejercicio(1) }}
+  pasos:
+    - "Abra la práctica y **corte la conexión**"
+    - "Escriba solo lo que contó la madre de Pablo"
+    - "Envíe, cierre el navegador y ábralo otra vez"
+    - "**Vuelva a conectar** y pulse «{{ botones.enviar_ahora }}»"
+  resultado: "Primero «{{ letreros.guardado }}». Después, un código."
+  notas: "Pulse T para poner en marcha el reloj. Los pasos completos están en la hoja. Error frecuente: cortar antes de que la página termine de cargar."
+
+- tipo: recorrido
+  titulo: "Revisar un reporte"
+  corta: true
+  captura: lista
+  pasos:
+    - {zona: grave, pide: "Su lista. ¿Cuál abre primero?", explica: "El que tiene «{{ letreros.alarma }}». Sale siempre arriba y vence en {{ cifras.horas_grave }} horas."}
+    - {captura: reporte, zona: contacto, pide: "Falta qué vacuna fue. ¿Cómo lo averigua?", explica: "Llama. El teléfono está en el reporte."}
+    - {captura: completar, zona: lote, pide: "La madre encontró la tarjeta. ¿Dónde pone el lote?", explica: "En su casilla. Queda anotado que lo aportó usted."}
+    - {captura: completar, zona: dosis, pide: "No recuerda qué dosis era. ¿Qué hace?", explica: "Nada: se queda en «{{ letreros.no_informado }}»."}
+    - {captura: evaluacion, zona: cerrar, pide: "Ya evaluó. ¿Y para terminar?", explica: "«{{ botones.cerrar }}». Solo pide causalidad y relevancia."}
+  notas: "No diga cuál es la causalidad correcta: en este material no la hay. Es criterio de cada médico."
+
+{{ ejercicio(2) }}
+  pasos:
+    - "Una persona es el médico; la otra, la madre de Lucía"
+    - "Abra el reporte y **corte la conexión**"
+    - "Pregunte, y complete solo lo que ella sabe"
+    - "Evalúe, cierre y **vuelva a conectar**"
+  resultado: "Lo que ella no sabe queda en «{{ letreros.no_informado }}»."
+  notas: "La madre duda entre la primera dosis y la segunda: es la trampa. No la avise."
+
+- tipo: pregunta
+  pregunta: "La madre duda entre la primera dosis y la segunda. ¿Qué escribe?"
+  corta: true
+  opciones:
+    - "«Segunda»: es lo primero que dijo"
+    - "«Primera», por la edad"
+    - "Lo deja en «{{ letreros.no_informado }}»"
+  correcta: 3
+  porque: "Un hueco se completa más tarde. Un dato inventado nadie lo vuelve a mirar."
+  notas: "Pregunte quién escribió «segunda». No es un error de la persona: es lo que hacemos todos ante una casilla vacía."
+
+- tipo: puntos
+  titulo: "¿Cuándo se llama a la familia?"
+  corta: true
+  puntos:
+    - "Hay **señales de alarma**: lo primero es saber si ya la atienden"
+    - "**Pide** que la llamen"
+    - "Falta algo que **cambia su evaluación**"
+  clave: "No se llama solo para rellenar casillas. (Por validar por los médicos.)"
+  notas: "Diga que este criterio lo propone el equipo técnico y que lo tienen que aprobar los médicos del Instituto. Recoja lo que opine la sala."
+
+{{ ejercicio(3) }}
+  pasos:
+    - "**Corte la conexión** y abra el reporte de Mateo"
+    - "¿Qué hace antes de escribir? Hágalo con su pareja"
+    - "Evalúe, cierre y **vuelva a conectar**"
+    - "Con la cuenta de jefe: ¿son el mismo caso?"
+  resultado: "Mateo, cerrado. Daniela, un solo caso."
+  notas: "El padre dice que todavía no sabe si lo ingresan: «Ingresado» se queda sin informar."
+
+- tipo: recorrido
+  titulo: "¿Repetidos?"
+  corta: true
+  captura: repetidos
+  pasos:
+    - {zona: leer, pide: "Mismo nombre y misma vacuna. ¿Qué hace antes de decidir?", explica: "Lee los dos. Mismo nombre no siempre es la misma persona."}
+    - {captura: segundo, zona: relato, pide: "¿Qué le dice que es el mismo caso?", explica: "La familia lo explica: se fue la luz y no sabía si el otro llegó."}
+    - {captura: repetidos, zona: mismo, pide: "¿Y ahora?", explica: "«{{ botones.mismo }}». El segundo se cierra; no se borra."}
+  notas: "Si dudan, «{{ botones.dos }}»: es peor perder un caso que revisarlo dos veces."
+
+{{ ejercicio(4) }}
+  pasos:
+    - "En «{{ menu.pasar }}», marque «En papel»"
+    - "Copie la hoja de Rosa, en el mismo orden"
+    - "**Corte la conexión**, envíe y **vuelva a conectar**"
+    - "Apunte el código en la hoja"
+  resultado: "Lo que en la hoja está en blanco, en la pantalla también."
+  notas: "La hoja en blanco está al dorso de la guía de la familia. Recuerde que tiene datos de salud: no se deja a la vista."
+
+- tipo: seccion
+  numero: "Evaluación"
+  titulo: "Siete preguntas"
+  texto: "Tres minutos, sin nombre"
+  notas: "Reparta la hoja y corrija en común con la clave. Después, la hoja de opinión. Aquí termina la sesión de médicos: despida a quien no sea jefe municipal."
+
+- tipo: seccion
+  numero: "Jefes municipales"
+  titulo: "Asignar y dar seguimiento"
+  texto: "{{ sesiones.jefes.minutos }} minutos"
+  notas: "Siga con el guion de la sesión de jefes."
+
+- tipo: recorrido
+  titulo: "Lo que ve el jefe municipal"
+  corta: true
+  captura: sin_asignar
+  pasos:
+    - {zona: numeros, pide: "¿Cómo sabe si su municipio está al día?", explica: "Tres pestañas llevan un número. Si están a cero, no hay nada pendiente."}
+    - {zona: asignar, pide: "Acaba de llegar uno. ¿Qué hace?", explica: "Elige un médico y pulsa «{{ botones.asignar }}»."}
+    - {captura: atrasados, zona: quien, pide: "Este está atrasado. ¿Qué mira primero?", explica: "Quién lo tiene y desde cuándo. Y lo llama."}
+    - {captura: atrasados, zona: reasignar, pide: "No puede atenderlo. ¿Y ahora?", explica: "Elige a otro médico y pulsa «{{ botones.reasignar }}»."}
+  notas: "El orden importa: primero la llamada. El médico puede tener la evaluación hecha y guardada en su equipo."
+
+{{ ejercicio(5) }}
+  pasos:
+    - "En «{{ pestanas.atrasados }}»: ¿quién lo tiene y desde cuándo?"
+    - "**Corte la conexión** y pulse «{{ botones.reasignar }}». Lea el aviso"
+    - "**Vuelva a conectar** y repita"
+    - "Asigne también el de «{{ pestanas.sin_asignar }}»"
+  resultado: "Ninguno atrasado y ninguno sin asignar."
+  notas: "Asignar necesita conexión. Si se corta, no cambia nada y no se asigna dos veces."
+
+- tipo: puntos
+  titulo: "Mi semana"
+  puntos:
+    - "**Cada día:** «{{ pestanas.sin_asignar }}» y «{{ pestanas.atrasados }}»"
+    - "**Dos veces por semana:** «{{ pestanas.repetidos }}»"
+    - "**Tras un apagón largo:** llamar a los médicos afectados"
+  clave: "¿Quién mira la lista si usted se queda sin luz tres días?"
+  notas: "Es una propuesta para discutir. Que cada pareja rellene la tabla de su guía y acuerde un sustituto."
+
+- tipo: cierre
+  titulo: "Para llevarse"
+  corta: true
+  puntos:
+    - "Lo escrito **no se pierde** y no se envía dos veces"
+    - "Lo que no se sabe **se deja en blanco**"
+    - "Primero, las **señales de alarma**"
+    - "La guía de una página, siempre a mano"
+  notas: "Vuelva a lo que contaron al principio: ¿habrían perdido ese trabajo hoy? Reparta la hoja de opinión y recójala boca abajo."

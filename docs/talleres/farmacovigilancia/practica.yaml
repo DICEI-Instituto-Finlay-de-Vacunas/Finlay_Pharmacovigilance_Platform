@@ -1,0 +1,99 @@
+# La práctica que se corrige sola. Sirve antes del taller, después, o si la instancia no abre.
+titulo: "Práctica interactiva"
+rotulo: "REPORTE INVENTADO"
+saludo: "Practique sin miedo a equivocarse"
+entrada:
+  - "Son ocho ejercicios con reportes inventados. Cada uno se corrige al momento y le explica el porqué."
+  - "Dura unos diez minutos. No necesita internet ni cuenta."
+ejercicios:
+  - tipo: eleccion
+    tema: "Cuando se va la conexión"
+    titulo: "«{{ letreros.guardado }}»"
+    pide: "Una abuela pulsó «{{ botones.enviar }}» y su teléfono dice «{{ letreros.guardado }}. {{ letreros.pendiente }}». Le pregunta a usted si ya está."
+    idea: "Guardado no es enviado"
+    opciones:
+      - {texto: "Sí, ya llegó. Puede olvidarse.", porque: "Todavía no llegó. Está solo en su teléfono."}
+      - {texto: "Está guardado. Cuando tenga conexión, abra la página otra vez y se envía.", correcta: true, porque: "Es lo que dice la pantalla. El teléfono no lo envía con la página cerrada."}
+      - {texto: "No sirvió. Tiene que escribirlo todo de nuevo.", porque: "No se perdió nada. Si lo escribe otra vez, llegarán dos reportes del mismo caso."}
+
+  - tipo: pareja
+    tema: "Lo que falta"
+    titulo: "¿Lo completo o lo dejo?"
+    pide: "Llama a la madre de {{ fichas.lucia.persona }}. Según lo que le contesta, elija qué hace con cada dato."
+    idea: "Lo que no se sabe se deja en blanco"
+    pares:
+      - {esto: "Lote: «En la tarjeta dice FICT-B-01»", con: "Lo escribo", porque: "Lo está leyendo."}
+      - {esto: "Dosis: «Creo que la segunda… o la primera»", con: "Lo dejo sin informar", porque: "Duda. Elegir por ella sería inventar."}
+      - {esto: "Carné: «Ahora no lo tengo a mano»", con: "Lo dejo sin informar", porque: "No hace falta para evaluar ni para cerrar."}
+      - {esto: "Lugar del cuerpo: «En el muslo izquierdo»", con: "Lo escribo", porque: "Lo sabe porque estaba allí."}
+    porque: "Un hueco se puede completar más tarde. Un dato inventado parece verdadero y nadie lo vuelve a mirar."
+
+  - tipo: eleccion
+    tema: "Prioridad"
+    titulo: "¿Cuál abre primero?"
+    pide: "Tiene conexión para un rato. En su lista hay estos tres reportes."
+    idea: "Primero, las señales de alarma"
+    opciones:
+      - {texto: "Andrés Ejemplo, 9 años: dolor de cabeza. Llegó hace tres días.", porque: "Lleva más tiempo, pero su plazo es de {{ cifras.dias_normal }} días."}
+      - {texto: "{{ fichas.mateo.persona }}, 4 años: convulsión. Llegó hace dos horas.", correcta: true, porque: "Tiene una señal de alarma. Sale arriba en la lista y su plazo es de {{ cifras.horas_grave }} horas."}
+      - {texto: "{{ fichas.rosa.persona }}, 67 años: dolor en el brazo. Tiene todos los datos.", porque: "Es el más rápido de cerrar, pero puede esperar."}
+
+  - tipo: orden
+    tema: "Un caso con señales de alarma"
+    titulo: "¿En qué orden?"
+    pide: "Ordene los pasos con las flechas."
+    idea: "Primero la persona, después el formulario"
+    pasos: ["Leer lo que contó la familia", "Llamar para saber si ya lo atienden", "Escribir lo que le confirmaron", "Marcar causalidad y relevancia", "Cerrar el reporte"]
+    desorden: [3, 5, 2, 1, 4]
+    porque: "Lo que se escriba puede esperar unos minutos. La persona, no. (Por validar con los médicos del Instituto.)"
+
+  - tipo: encuentra
+    tema: "¿Repetidos?"
+    titulo: "¿Qué lo delata?"
+    pide: "Dos reportes de Daniela Ejemplo, con la misma vacuna. Marque las dos frases que indican que cuentan el mismo caso."
+    idea: "Se leen los dos antes de decidir"
+    documentos:
+      - titulo: "Primero"
+        lineas:
+          - "Persona: Daniela Ejemplo, 14 meses"
+          - {texto: "«{{ casos.cases[2].narrative }}»", correcta: true}
+          - "Municipio: Regla"
+      - titulo: "Segundo"
+        lineas:
+          - "Persona: Daniela Ejemplo, 14 meses"
+          - {texto: "«{{ casos.cases[3].narrative }}»", correcta: true}
+          - "Municipio: Regla"
+    porque: "El nombre y el municipio podrían coincidir en dos personas distintas. Lo que cuentan, y que la familia hable del otro reporte, no deja dudas."
+
+  - tipo: eleccion
+    tema: "La hoja de papel"
+    titulo: "Un hueco en la hoja"
+    pide: "En la hoja que le dieron, la fecha de la vacuna está en blanco. La va a pasar a la plataforma y no puede llamar ahora."
+    idea: "La hoja se copia como está"
+    documento:
+      titulo: "Hoja de papel"
+      lineas: ["Qué le pasa: dolor donde lo pincharon", "Vacuna: Vacuna ficticia C", "¿Cuándo?: ______", "Teléfono: 50000109"]
+    opciones:
+      - {texto: "Pongo la fecha en que recibí la hoja.", porque: "Es la fecha de la hoja, no la de la vacuna."}
+      - {texto: "Marco «{{ letreros.no_me_acuerdo }}» y la paso.", correcta: true, porque: "Así llega hoy. La fecha se puede completar al revisar."}
+      - {texto: "Guardo la hoja hasta poder llamar.", porque: "Mientras tanto nadie sabe que el caso existe."}
+
+  - tipo: eleccion
+    tema: "Al terminar"
+    titulo: "El botón «{{ menu.salir }}»"
+    pide: "Terminó en un ordenador compartido, sin conexión. Arriba dice «1 por enviar». Pulsa «{{ menu.salir }}» y la aplicación le avisa."
+    idea: "No se sale con algo por enviar"
+    opciones:
+      - {texto: "Elijo «Seguir aquí» y espero a que vuelva la conexión para enviarlo.", correcta: true, porque: "Al salir se borra lo guardado en ese equipo, para que nadie más lo vea. También lo que falta por enviar."}
+      - {texto: "Elijo «Salir y borrar»: ya se enviará.", porque: "Se perdería: solo estaba en ese equipo."}
+      - {texto: "Cierro la ventana sin salir y me voy.", porque: "No se pierde, pero deja su cuenta abierta en un equipo que usan otros."}
+
+  - tipo: eleccion
+    tema: "Jefe municipal"
+    titulo: "Un reporte atrasado"
+    pide: "«colega» tiene un reporte desde hace once días. Usted sabe que en su zona no hay luz. ¿Qué es lo primero?"
+    idea: "Antes de reasignar, se llama"
+    opciones:
+      - {texto: "Reasignarlo a otro médico ahora mismo.", porque: "«colega» puede tener la evaluación hecha y sin enviar. Si el reporte cambia de manos, ya no podrá enviarla."}
+      - {texto: "Llamarlo. Si no puede atenderlo, reasignarlo.", correcta: true, porque: "Una llamada evita repetir el trabajo. Y si no contesta, el reporte tampoco se queda parado: se reasigna."}
+      - {texto: "Esperar a que vuelva la luz.", porque: "Ya está fuera de plazo, y nadie sabe cuándo vuelve."}

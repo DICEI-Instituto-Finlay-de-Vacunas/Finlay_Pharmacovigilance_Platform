@@ -1,0 +1,54 @@
+# La práctica interactiva: un ejercicio de cada tipo. Cada respuesta explica su porqué.
+titulo: "Práctica interactiva"
+rotulo: "EJEMPLO FICTICIO"
+saludo: "Practique sin miedo a equivocarse"
+entrada: ["Cada ejercicio se corrige al momento y le explica el porqué.", "No necesita internet."]
+ejercicios:
+  - tipo: decision
+    tema: "Decidir"
+    titulo: "[[¿Es correcta la propuesta?]]"
+    pide: "Lea el documento y después la propuesta."
+    idea: "[[La idea que se lleva]]"
+    documento: {titulo: "[[Un documento inventado]]", lineas: ["[[Una línea]]", "[[Otra línea]]"]}
+    propuesta: {que: "La aplicación propone", valor: "[[Un valor]]", detalle: "[[En qué se apoya]]"}
+    decision: rechazar
+    motivos:
+      aceptar: [{texto: "[[Un motivo flojo]]", porque: "[[Por qué no vale]]"}]
+      rechazar:
+        - {texto: "[[Un motivo que no dice nada]]", porque: "[[Por qué no vale]]"}
+        - {texto: "[[El motivo bueno]]", correcta: true, porque: "[[Por qué vale]]"}
+    porque: "[[La explicación completa.]]"
+  - tipo: pareja
+    tema: "Relacionar"
+    titulo: "[[¿Qué hago en cada caso?]]"
+    pide: "Elija la decisión que le va a cada caso."
+    idea: "[[La idea que se lleva]]"
+    pares:
+      - {esto: "[[Un caso]]", con: "[[Una decisión]]", porque: "[[Por qué]]"}
+      - {esto: "[[Otro caso]]", con: "[[Otra decisión]]", porque: "[[Por qué]]"}
+    porque: "[[La explicación completa.]]"
+  - tipo: encuentra
+    tema: "Comparar"
+    titulo: "Algo no encaja"
+    pide: "Marque la frase de cada documento que contradice a la del otro."
+    idea: "[[La idea que se lleva]]"
+    documentos:
+      - {titulo: "[[Documento 1]]", lineas: ["[[Una frase]]", {texto: "[[La que no encaja]]", correcta: true}]}
+      - {titulo: "[[Documento 2]]", lineas: [{texto: "[[La que no encaja con la otra]]", correcta: true}, "[[Otra frase]]"]}
+    porque: "[[La explicación completa.]]"
+  - tipo: orden
+    tema: "El trabajo completo"
+    titulo: "¿En qué orden?"
+    pide: "Ordene los pasos con las flechas."
+    idea: "[[La idea que se lleva]]"
+    pasos: ["[[Lo primero]]", "[[Lo segundo]]", "[[Lo tercero]]"]
+    desorden: [2, 3, 1]
+    porque: "[[Por qué ese orden.]]"
+  - tipo: eleccion
+    tema: "Responsabilidad"
+    titulo: "¿Quién responde?"
+    pide: "[[Un caso en el que alguien aprobó algo incorrecto.]]"
+    idea: "La persona decide y responde"
+    opciones:
+      - {texto: "La aplicación", porque: "Su trabajo es proponer."}
+      - {texto: "Quien lo aprobó", correcta: true, porque: "Por eso queda escrito quién decidió y por qué."}

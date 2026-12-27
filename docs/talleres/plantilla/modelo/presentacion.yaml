@@ -1,0 +1,46 @@
+# Una diapositiva, una idea. Los tipos que hay, con todo lo que admiten, están en el README.
+- tipo: portada
+  titulo: "{{ taller.nombre }}"
+  texto: "{{ taller.lema }}"
+  corta: true
+  notas: "Dé la bienvenida. Diga que todos los datos son inventados."
+- tipo: puntos
+  titulo: "Al terminar sabrá…"
+  corta: true
+  puntos: ["[[Un objetivo]]", "[[Otro objetivo]]", "[[Otro objetivo]]"]
+  notas: "[[Una pregunta para la sala.]]"
+- tipo: comparacion
+  titulo: "Quién hace qué"
+  corta: true
+  izquierda: {titulo: "La aplicación", puntos: ["[[Qué hace]]", "[[Qué propone]]"]}
+  derecha: {titulo: "Usted", puntos: ["[[Qué comprueba]]", "[[Qué decide]]"]}
+  clave: "[[La idea del taller, en una frase.]]"
+  notas: "[[Qué decir.]]"
+- tipo: pregunta
+  pregunta: "[[Un caso corto. ¿Qué hace usted?]]"
+  corta: true
+  opciones: ["[[Una respuesta]]", "[[La buena]]", "[[Otra respuesta]]"]
+  correcta: 2
+  porque: "[[Por qué.]]"
+  notas: "Vote a mano alzada antes de enseñar la respuesta."
+{% for e in ejercicios %}
+- tipo: ejercicio
+  numero: {{ e.numero }}
+  titulo: {{ e.titulo | tojson }}
+  minutos: {{ e.minutos }}
+  pasos: {{ e.pasos | tojson }}
+  resultado: {{ e.resultado | tojson }}
+  notas: "[[El error más frecuente en este ejercicio.]]"
+{% if loop.first %}
+- tipo: seccion
+  numero: "Pausa"
+  titulo: "Diez minutos"
+  texto: "No cierre la sesión de su equipo"
+  notas: "Ayude a la pareja que se haya quedado atrás."
+{% endif %}
+{% endfor %}
+- tipo: cierre
+  titulo: "Para llevarse"
+  corta: true
+  puntos: ["[[La idea del taller]]", "[[Un consejo]]", "La guía de una página, siempre a mano"]
+  notas: "Reparta la evaluación y la hoja de opinión."

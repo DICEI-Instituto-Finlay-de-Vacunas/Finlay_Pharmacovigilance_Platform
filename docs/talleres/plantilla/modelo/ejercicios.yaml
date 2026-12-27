@@ -1,0 +1,23 @@
+# De aquí salen la hoja de los participantes, las soluciones y las diapositivas de los ejercicios.
+- numero: 1
+  titulo: "[[Orientarse]]"
+  minutos: 25
+  objetivo: "[[Qué sabrá hacer al terminar, en una frase.]]"
+  pasos:
+    - "[[Un paso, con el nombre exacto del botón entre comillas latinas.]]"
+    - "[[Otro paso. Entre tres y siete por ejercicio.]]"
+  preguntas: ["[[Una pregunta que obligue a mirar, no a adivinar.]]"]
+  resultado: "[[Lo que tiene que verse en la pantalla al acabar.]]"
+  solucion: ["[[La respuesta, con su porqué.]]"]
+  si_sobra: "[[Algo más, para quien acabe antes.]]"
+- numero: 2
+  titulo: "[[Decidir]]"
+  minutos: 25
+  objetivo: "[[Tomar una decisión y escribir su motivo.]]"
+  pasos:
+    - "[[Mire los {{ cifras.casos }} casos y decida cuál no es correcto.]]"
+    - "[[Escriba el motivo.]]"
+  preguntas: ["[[¿Qué habría pasado si lo acepta?]]"]
+  resultado: "[[Los {{ cifras.casos }} casos decididos.]]"
+  solucion: ["[[Incluya siempre uno que parezca un error y no lo sea.]]"]
+  si_sobra: "[[Explíqueselo a otra pareja.]]"

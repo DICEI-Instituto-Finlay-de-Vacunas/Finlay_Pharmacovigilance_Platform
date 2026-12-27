@@ -1,0 +1,42 @@
+﻿TALLER DE FARMACOVIGILANCIA
+Que la familia pueda contarlo, y que el médico pueda actuar, también sin luz
+
+Abra primero «index.html» con un doble clic: desde ahí se llega a todo.
+Nada de esta carpeta necesita internet. Cópiela entera, sin separar los archivos.
+
+QUÉ ABRIR, Y EN QUÉ ORDEN
+
+1. Para quien facilita
+   Carpeta: 1-para-quien-facilita
+   Empiece por el guion: cómo preparar la sala, qué decir en cada bloque y qué hacer si se va la luz.
+
+2. Presentación
+   Carpeta: 2-presentacion
+   Use la versión del navegador: tiene recorridos y preguntas. Si el equipo no la abre, use PowerPoint o el PDF.
+
+3. Guías de una página
+   Carpeta: 3-guias-de-una-pagina
+   Familia (con la hoja de papel al dorso), médico y jefe municipal. Se imprimen en blanco y negro.
+
+4. Práctica interactiva
+   Carpeta: 4-practica-interactiva
+   Ejercicios que se corrigen solos, sin conexión y sin cuenta. Sirve antes, después o en lugar del taller.
+
+5. Hojas para participantes
+   Carpeta: 5-para-participantes
+   Una tarjeta por pareja, y una hoja de cada para cada persona: ejercicios, evaluación y opinión.
+
+6. El taller en papel
+   Carpeta: 6-en-papel
+   Si se va la luz del todo. Imprima un juego por pareja antes del taller.
+
+7. Vídeos
+   Carpeta: 7-videos
+   Tres vídeos con subtítulos, sin sonido. El primero es para las familias: vertical, de menos de un minuto.
+
+8. Por validar
+   Carpeta: 8-por-validar
+   Los textos con contenido de salud, para que los médicos del Instituto los aprueben o los corrijan.
+
+Todos los datos de este material son inventados: personas, vacunas, lotes y teléfonos.
+Grupo de Ciencia de Datos · DICEI · Instituto Finlay de Vacunas · Febrero de 2027

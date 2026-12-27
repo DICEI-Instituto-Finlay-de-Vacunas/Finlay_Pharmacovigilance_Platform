@@ -1,0 +1,60 @@
+*{box-sizing:border-box}
+body{margin:0;font:19px/1.5 Inter,Arial,sans-serif;color:var(--oscuro);background:#F1F5F9;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.18;margin:0;text-wrap:balance}
+header{background:var(--oscuro);color:#fff;display:flex;gap:18px;align-items:center;padding:14px 24px;flex-wrap:wrap}
+header img{height:54px;background:#fff;border-radius:10px;padding:6px}
+header p{margin:0;color:var(--claro-sobre-oscuro);font-weight:600;font-size:16px}
+h1{font-size:26px}
+.marcha{margin-left:auto;display:flex;gap:14px;align-items:center;font-weight:600}
+progress{width:170px;height:16px;accent-color:var(--claro)}
+main{flex:1;width:min(1180px,100%);margin:0 auto;padding:28px 24px 40px;outline:none}
+footer{padding:14px 24px;font-size:15px;color:#334155;text-align:center}
+.tipo{font-weight:700;color:var(--texto);margin:0 0 6px}
+h2{font-size:33px;margin-bottom:12px}
+.entrada{font-size:20px;max-width:74ch;margin:0 0 20px}
+:focus-visible{outline:4px solid #B45309;outline-offset:3px}
+button{font:inherit;cursor:pointer;color:inherit}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px;align-items:start}
+.documento{background:#fff;border:2px solid #64748B;border-radius:6px;padding:24px 26px}
+.documento h3{font-size:24px;margin-bottom:10px}
+.documento p{margin:0 0 9px}
+.documento .rotulo{font-size:14px;font-weight:700;color:#7C2D12}
+.propuesta{background:#fff;border:2px solid #64748B;border-left:12px solid var(--texto);border-radius:10px;padding:20px 24px;margin-bottom:18px}
+.propuesta .valor{font:700 27px/1.2 'Space Grotesk';margin:4px 0}
+.fila{display:flex;gap:14px;flex-wrap:wrap}
+.accion{border:3px solid var(--oscuro);border-radius:12px;background:#fff;padding:12px 24px;font-weight:700}
+.accion.principal{background:var(--oscuro);color:#fff}
+.accion:disabled{opacity:.55;cursor:default}
+.accion[aria-pressed=true]:disabled{opacity:1}
+.accion[aria-pressed=true]{background:var(--oscuro);color:#fff}
+.opcion,.frase{display:flex;gap:14px;width:100%;text-align:left;border:2px solid #64748B;border-radius:12px;background:#fff;padding:13px 18px;margin:0 0 11px;line-height:1.38}
+.opcion::before,.frase::before{content:"○";font-weight:700;flex:none}
+.opcion[aria-pressed=true]::before,.frase[aria-pressed=true]::before{content:"●"}
+.opcion[aria-pressed=true],.frase[aria-pressed=true]{border:4px solid var(--oscuro);padding:11px 16px;background:#EEF2F6}
+.frase{border-radius:6px}
+.frase::before{content:"☐"}.frase[aria-pressed=true]::before{content:"☑"}
+.bien::before{content:"✓"!important;color:#166534}
+.mal::before{content:"✗"!important;color:#9A3412}
+.opcion.bien,.frase.bien{border:4px solid #166534;padding:11px 16px}
+.opcion.mal,.frase.mal{border:4px dashed #9A3412;padding:11px 16px}
+.opcion:disabled,.frase:disabled{cursor:default;color:inherit}
+fieldset{border:0;margin:20px 0 0;padding:0}
+legend{font-weight:700;margin-bottom:10px;padding:0}
+.lista{list-style:none;padding:0;margin:0 0 18px;max-width:860px}
+.lista li{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #64748B;border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.lista .n{font:700 22px 'Space Grotesk';min-width:30px}
+.lista span:nth-child(2){flex:1}
+.lista button{border:2px solid var(--oscuro);border-radius:8px;background:#fff;width:46px;height:42px;font-weight:700}
+.lista button:disabled{opacity:.3}
+.lista select{font:inherit;padding:8px;border:2px solid var(--oscuro);border-radius:8px;background:#fff;max-width:100%}
+.lista select:disabled{opacity:1;color:var(--oscuro);background:#EEF2F6;border-style:dashed}
+.lista.pares li{flex-wrap:wrap}
+.lista .marca{font-weight:700;flex-basis:100%}
+.respuesta{margin:22px 0;padding:20px 24px;border-radius:12px;background:#fff;border:4px solid #166534}
+.respuesta.no{border:4px dashed #9A3412}
+.respuesta h3{font-size:25px;margin-bottom:8px}
+.respuesta p{margin:0 0 8px;max-width:78ch}
+.resumen{width:100%;border-collapse:collapse;background:#fff;margin:18px 0}
+.resumen th,.resumen td{border:1px solid #64748B;padding:10px 14px;text-align:left}
+@media (max-width:640px){.resumen,.resumen tbody,.resumen tr,.resumen td{display:block}.resumen thead{display:none}.resumen td{border:0;padding:4px 14px}.resumen tr{border:2px solid #64748B;padding:8px 0}.resumen td:first-child{font-weight:700}}
+@media print{header,footer{background:#fff;color:#000}.accion{display:none}}

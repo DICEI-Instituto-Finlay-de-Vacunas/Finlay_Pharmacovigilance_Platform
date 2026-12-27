@@ -1,0 +1,116 @@
+# Los ejercicios sobre la instancia de práctica. De aquí salen la hoja de los participantes, las
+# soluciones y las diapositivas. «aplicacion.py ejercicios» los hace en la pantalla.
+
+- numero: 1
+  titulo: "Reportar sin conexión"
+  minutos: 8
+  con: "Sin cuenta, como una familia"
+  corte: "Se va la conexión antes de empezar a escribir."
+  objetivo: "Ver con sus ojos que lo escrito no se pierde ni se envía dos veces."
+  caso: "{{ fichas.pablo.relato }}"
+  pasos:
+    - "Abra la dirección de la práctica. Espere unos segundos a que termine de cargar."
+    - "**Corte la conexión**: ponga el modo avión, o avise a quien facilita."
+    - "Pulse «{{ botones.reportar }}» y escriba solo lo que contó la madre. En «Municipio» y en el teléfono, ponga los de su tarjeta."
+    - "Pulse «{{ botones.enviar }}». Apunte qué dice la pantalla."
+    - "Cierre el navegador del todo. Ábralo otra vez, todavía sin conexión, y entre en «{{ menu.mis_reportes }}»."
+    - "**Vuelva a conectar** y pulse «{{ botones.enviar_ahora }}». Apunte el código."
+  preguntas: ["¿Qué dice la pantalla sin conexión? ¿Y después?"]
+  resultado: "Primero «{{ letreros.guardado }}» y «{{ letreros.pendiente }}». Al volver la conexión, «Enviado», con un código de seis letras y números."
+  solucion:
+    - "Síntomas: {{ fichas.pablo.sintomas | join(' y ') | lower }}. Vacuna: «{{ letreros.no_se }}». Cuándo: «{{ letreros.dias }}». No se inventa ni el nombre ni la fecha."
+    - "Sin conexión, la pantalla nunca dice «Enviado»: dice «{{ letreros.guardado }}»."
+    - "Llega un solo reporte, aunque se pulse «{{ botones.enviar_ahora }}» varias veces."
+  si_sobra: "En «{{ menu.mis_reportes }}», pulse «{{ botones.ver_como_va }}». Eso es lo que verá la familia."
+
+- numero: 2
+  titulo: "Revisar con datos que faltan"
+  minutos: 11
+  con: "Con la cuenta de médico"
+  corte: "Se va la conexión a mitad de la revisión."
+  objetivo: "Decidir qué se completa, qué se deja como «{{ letreros.no_informado }}» y cuándo llamar."
+  caso: "Una persona es el médico. La otra es la madre de {{ fichas.lucia.persona }} y lee su papel en la tarjeta, solo cuando le pregunten."
+  pasos:
+    - "Entre con la cuenta de médico y abra el reporte de {{ fichas.lucia.persona }}."
+    - "Lea «{{ letreros.contado }}». Diga en voz alta qué falta y para qué lo necesita."
+    - "**Corte la conexión.** Siga trabajando: la pantalla no se cierra."
+    - "«Llame» a la madre y pregunte. Complete lo que ella sabe."
+    - "Lo que ella no sabe, déjelo en «{{ letreros.no_informado }}»."
+    - "Marque «{{ letreros.evaluacion }}» según su criterio y pulse «{{ botones.cerrar }}»."
+    - "En la lista, lea el letrero del reporte. **Vuelva a conectar** y espere a que desaparezca."
+  preguntas: ["¿Qué dejó como «{{ letreros.no_informado }}», y por qué?"]
+  resultado: "Sin conexión, el reporte dice «{{ letreros.evaluado }}». Al volver, pasa solo a «{{ pestanas.cerrados }}»."
+  solucion:
+    - "Se completa: vacuna, lote, fecha, lugar del cuerpo, alergias («Ninguna conocida») y cómo está («Mejorando»)."
+    - "Se deja «{{ letreros.no_informado }}»: la dosis, porque la madre duda, y el carné, porque no lo tiene. Un dato inventado es peor que un hueco."
+    - "Causalidad y relevancia: las decide cada médico. Aquí no hay una respuesta correcta."
+    - "Se llamó porque la vacuna cambia la evaluación. No se llama solo para rellenar casillas."
+  si_sobra: "Abra el reporte en «{{ pestanas.cerrados }}» y mire «Datos añadidos después»: dice quién aportó cada dato."
+
+- numero: 3
+  titulo: "Un caso grave y un posible repetido"
+  corto: "Lo grave y lo repetido"
+  minutos: 9
+  con: "Con la cuenta de médico y, al final, con la de jefe"
+  corte: "Un apagón en el municipio: el médico está sin conexión, y una familia escribió dos veces por si acaso."
+  objetivo: "Atender primero lo grave, y no confundir dos reportes de un mismo caso con dos casos."
+  caso: "{{ fichas.mateo.persona }}, de 4 años, tiene una señal de alarma. La otra persona de la pareja hace de padre, con su papel de la tarjeta."
+  pasos:
+    - "Con la cuenta de médico, abra la lista. ¿Cuál está primero y por qué?"
+    - "**Corte la conexión** y abra el reporte de {{ fichas.mateo.persona }}: se abre igual."
+    - "¿Qué haría antes de escribir nada? Hágalo con su pareja."
+    - "En «{{ letreros.consecuencias }}», ponga solo lo que el padre le confirmó. Evalúe y pulse «{{ botones.cerrar }}»."
+    - "**Vuelva a conectar.** Pulse «{{ menu.salir }}» y entre con la cuenta de jefe."
+    - "En «{{ pestanas.repetidos }}», pulse «{{ botones.leer }}» en los dos reportes y decida."
+  preguntas: ["¿Qué le dijo que los dos reportes eran el mismo caso?"]
+  resultado: "{{ fichas.mateo.persona }}, cerrado. Los dos reportes de Daniela, marcados como el mismo caso: queda uno en «{{ pestanas.sin_asignar }}»."
+  solucion:
+    - "{{ fichas.mateo.persona }} está primero: tiene «{{ letreros.alarma }}» y vence a las {{ cifras.horas_grave }} horas."
+    - "Antes de escribir se llama, para saber si ya lo atienden. *(Por validar con los médicos del Instituto.)*"
+    - "Fue a urgencias: «Sí». Ingresado: se deja «{{ letreros.no_informado }}», porque el padre todavía no lo sabe."
+    - "Daniela: misma persona, misma vacuna, mismo teléfono, y la segunda vez dice «no sé si el otro reporte llegó». Es el mismo caso."
+    - "Si duda, «{{ botones.dos }}». Es peor perder un caso que revisar dos veces."
+  si_sobra: "¿Qué habría hecho si el padre no contesta al teléfono?"
+
+- numero: 4
+  titulo: "Pasar una hoja de papel"
+  minutos: 7
+  con: "Con la cuenta de médico"
+  corte: "La familia escribió en papel durante el apagón. Al pasar la hoja, la conexión se va otra vez."
+  objetivo: "Que un reporte hecho sin luz llegue a la plataforma igual que los demás."
+  caso: "{{ fichas.rosa.persona }} dejó su hoja en el consultorio. Está en las hojas para participantes."
+  pasos:
+    - "Con la cuenta de médico, pulse «{{ menu.pasar }}» y marque «En papel»."
+    - "Copie la hoja en el mismo orden. En «Municipio», ponga el de su tarjeta."
+    - "**Corte la conexión** antes de pulsar «{{ botones.enviar }}»."
+    - "Pulse «{{ botones.enviar }}». Lea la pantalla. **Vuelva a conectar** y pulse «{{ botones.enviar_ahora }}»."
+    - "Copie el código en la hoja, en «Pasada a la plataforma, código»."
+  preguntas: ["¿Qué hace con la hoja cuando ya está pasada?"]
+  resultado: "Un código, escrito en la hoja. El jefe ve el reporte con la etiqueta «En papel»."
+  solucion:
+    - "Síntomas: {{ fichas.rosa.sintomas | join('; ') }}. Vacuna: {{ fichas.rosa.vacuna }}, {{ fichas.rosa.cuando | lower }}."
+    - "La alergia y el centro están en blanco en la hoja: no se inventan."
+    - "La hoja tiene datos de salud: se guarda o se destruye según la norma del centro, y no se deja a la vista."
+  si_sobra: "Imprima una hoja en blanco desde la portada: «Imprima la hoja»."
+
+- numero: 5
+  titulo: "Reasignar un reporte atrasado"
+  minutos: 9
+  con: "Con la cuenta de jefe"
+  corte: "El médico que lo tenía lleva días sin luz. Y la conexión se va justo al reasignar."
+  objetivo: "Ver qué está atrasado, saber por qué y ponerlo en otras manos."
+  caso: "El reporte de Andrés Ejemplo lleva más de {{ cifras.dias_normal }} días en manos de «colega», que está sin electricidad."
+  pasos:
+    - "Entre con la cuenta de jefe y abra «{{ pestanas.atrasados }}»."
+    - "¿Quién lo tiene y desde cuándo? Diga a quién llamaría antes de reasignar."
+    - "**Corte la conexión.** Elija a otro médico y pulse «{{ botones.reasignar }}». Lea el aviso."
+    - "**Vuelva a conectar** y pulse otra vez «{{ botones.reasignar }}»."
+    - "En «{{ pestanas.sin_asignar }}», dé el reporte de Daniela Ejemplo a un médico."
+    - "Compruebe en «{{ pestanas.en_revision }}» quién tiene cada uno."
+  preguntas: ["¿Por qué conviene llamar al médico antes de quitarle un reporte?"]
+  resultado: "«{{ pestanas.atrasados }}» y «{{ pestanas.sin_asignar }}» sin nada pendiente, y cada reporte con su médico."
+  solucion:
+    - "Lo tiene «colega», desde hace unos once días. El límite es de {{ cifras.dias_normal }}; si hay señales de alarma, de {{ cifras.horas_grave }} horas."
+    - "Asignar necesita conexión. Si se corta, la pantalla lo dice y no cambia nada: se repite, y no se asigna dos veces."
+    - "Se llama antes porque puede tener la evaluación hecha y guardada en su equipo, sin enviar. Al reasignar, ya no podrá enviarla."
+  si_sobra: "En «{{ menu.medicos }}», mire los médicos de su municipio."

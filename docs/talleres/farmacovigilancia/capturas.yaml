@@ -1,0 +1,63 @@
+{% macro entra(cuenta, espera) %}
+      - otra_persona: true
+      - ir: /login
+      - escribe: {en: 'role=textbox[name="Correo"]', texto: '{{ cuenta }}@{{ practica.correo }}'}
+      - escribe: {en: 'input[type=password]', texto: '{{ practica.clave }}'}
+      - pulsa: 'role=button[name="{{ menu.entrar }}"]'
+      - espera_a: '{{ espera }}'
+{% endmacro %}
+# Las pantallas de los recorridos, tomadas en la instancia de práctica con la pareja 12, que no se usa
+# en los vídeos ni en la comprobación. «zonas» son los sitios que se pulsan.
+tamano: {ancho: 1280, alto: 720, escala: 1.5}
+capturas:
+  - nombre: portada
+    acciones: [{ir: /}, {espera_a: 'text={{ botones.reportar }}'}]
+    zonas: {reportar: 'role=link[name="{{ botones.reportar }}"]'}
+  - nombre: sintomas
+    acciones: [{pulsa: 'role=link[name="{{ botones.reportar }}"]'}, {lista_sin_red: true}, {red: false}, {muestra: 'text=¿Qué más le pasa?'}]
+    zonas: {fiebre: 'label:has-text("Fiebre")'}
+  - nombre: vacuna
+    acciones:
+      - pulsa: 'label:has-text("Fiebre")'
+      - pulsa: 'role=button[name="{{ botones.siguiente }}"]'
+      - espera_a: 'text=¿Cuál fue?'
+    zonas: {no_se: 'label:has-text("{{ letreros.no_se }}")'}
+  - nombre: guardado
+    acciones:
+      - pulsa: 'label:has-text("{{ letreros.no_se }}")'
+      - pulsa: 'label:has-text("{{ letreros.dias }}")'
+      - pulsa: 'role=button[name="{{ botones.siguiente }}"]'
+      - escribe: {en: 'role=textbox[name=/Nombre o iniciales/]', texto: '{{ fichas.pablo.persona }}'}
+      - escribe: {en: 'role=textbox[name="Edad"]', texto: '{{ fichas.pablo.edad }}'}
+      - pulsa: 'label:has-text("{{ fichas.pablo.sexo }}")'
+      - escribe: {en: 'input[type=tel]', texto: '50001208'}
+      - pulsa: 'role=button[name="{{ botones.enviar }}"]'
+      - espera_a: 'text={{ letreros.pendiente }}'
+    zonas: {pendiente: 'div:has(> p:text-is("{{ letreros.pendiente }}"))'}
+  - nombre: lista
+    acciones:
+{{ entra('medico12', 'text=' ~ fichas.lucia.persona) }}
+      - muestra: 'text={{ fichas.mateo.persona }}'
+    zonas: {grave: 'role=link[name=/{{ fichas.mateo.persona }}/]'}
+  - nombre: reporte
+    acciones: [{pulsa: 'role=link[name=/{{ fichas.lucia.persona }}/]'}, {espera_a: 'text={{ letreros.contado }}'}, {muestra: 'text=/Llamar al/'}]
+    zonas: {contacto: 'role=link[name=/Llamar al/]'}
+  - nombre: completar
+    acciones: [{muestra: 'role=combobox[name="Completar: doseNumber"]'}]
+    zonas: {lote: 'role=textbox[name="Completar: lot"]', dosis: 'role=combobox[name="Completar: doseNumber"]'}
+  - nombre: evaluacion
+    acciones: [{muestra: 'text=Relevancia clínica'}]
+    zonas: {cerrar: 'role=button[name="{{ botones.cerrar }}"]'}
+  - nombre: sin_asignar
+    acciones:
+{{ entra('jefe12', 'text=Daniela Ejemplo') }}
+    zonas: {numeros: '[role=group][aria-label="Qué ver"]', asignar: 'role=listitem >> div:has(> select)'}
+  - nombre: atrasados
+    acciones: [{pulsa: 'role=button[name=/{{ pestanas.atrasados }}/]'}, {espera_a: 'text=Andrés Ejemplo'}]
+    zonas: {quien: 'text=/Lo tiene/', reasignar: 'role=listitem >> div:has(> select)'}
+  - nombre: repetidos
+    acciones: [{pulsa: 'role=button[name=/Repetidos/]'}, {espera_a: 'text=¿Cuentan lo mismo'}, {muestra: 'role=button[name="{{ botones.mismo }}"]'}]
+    zonas: {leer: 'role=link[name=/Ver el reporte/] >> nth=1', mismo: 'role=button[name="{{ botones.mismo }}"]'}
+  - nombre: segundo
+    acciones: [{pulsa: 'role=link[name=/Ver el reporte/] >> nth=1'}, {espera_a: 'text={{ letreros.contado }}'}]
+    zonas: {relato: 'blockquote'}

@@ -1,0 +1,33 @@
+# Lo que cada persona sabe en los ejercicios. Todo es inventado.
+pablo:
+  persona: "Pablo Ejemplo"
+  edad: 2
+  sexo: "Hombre"
+  sintomas: ["Fiebre", "Vómitos"]
+  relato: "La madre de Pablo, de 2 años, le cuenta: «Lo vacunaron hace unos días. Desde esta tarde tiene fiebre y vómitos. No me acuerdo del nombre de la vacuna y la tarjeta está en casa de la abuela»."
+lucia:
+  persona: "Lucía Ejemplo"
+  sabe:
+    - ["¿Qué vacuna fue?", "«Encontré la tarjeta. Dice Vacuna ficticia B»."]
+    - ["¿Qué lote?", "«FICT-B-01»."]
+    - ["¿Cuándo se la pusieron?", "«Hace tres días»."]
+    - ["¿Dónde le pincharon?", "«En el muslo izquierdo»."]
+    - ["¿Es alérgica a algo?", "«Que yo sepa, a nada»."]
+    - ["¿Cómo está ahora?", "«Mejorando. Ya no llora tanto»."]
+  no_sabe:
+    - ["¿Qué dosis era?", "«Creo que la segunda… o la primera. La verdad, no lo sé»."]
+    - ["¿Me da el carné de identidad?", "«Ahora no lo tengo a mano»."]
+mateo:
+  persona: "Mateo Ejemplo"
+  sabe:
+    - ["¿Dónde están ahora?", "«En el policlínico. Ya lo está viendo un médico»."]
+    - ["¿Fueron por urgencias?", "«Sí, entramos por urgencias»."]
+    - ["¿Lo ingresaron?", "«Todavía no lo sabemos»."]
+rosa:
+  persona: "Rosa Ejemplo"
+  edad: 67
+  sexo: "Mujer"
+  sintomas: ["Dolor donde lo pincharon", "Decaído o con mucho sueño"]
+  relato: "Me duele mucho el brazo y no tengo ánimo para nada."
+  vacuna: "Vacuna ficticia C"
+  cuando: "Ayer"

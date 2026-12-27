@@ -7,6 +7,9 @@ Material para presentar la plataforma y enseñar a usarla en una sala sin intern
 descomprímalo en una memoria USB y abra `index.html`. Aquí está lo mismo, menos los vídeos y las versiones PowerPoint y PDF
 de la presentación.
 
+Si la versión todavía no está publicada, el mismo fichero se hace [con una orden](#rehacerlo-todo). Sus notas están en
+[`notas-de-la-version.md`](notas-de-la-version.md).
+
 | Para… | Abra |
 | --- | --- |
 | Preparar la práctica y la sala | [`0-Preparar-la-practica.pdf`](kit/1-para-quien-facilita/0-Preparar-la-practica.pdf) y [el guion](kit/1-para-quien-facilita/1-Guion-sesion-de-medicos.pdf) |

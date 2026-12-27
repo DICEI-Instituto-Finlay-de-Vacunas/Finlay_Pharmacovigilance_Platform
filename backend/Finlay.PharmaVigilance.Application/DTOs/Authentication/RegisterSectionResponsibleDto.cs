@@ -21,6 +21,7 @@ public class RegisterSectionResponsibleDto : RegisterUserDto
 
 public class SectionResponsibleResponseDto
 {
+    public required Guid Id { get; set; }
     public required string UserName { get; set; }
     public required string PhoneNumber { get; set; }
     public required int ProvinceId { get; set; }

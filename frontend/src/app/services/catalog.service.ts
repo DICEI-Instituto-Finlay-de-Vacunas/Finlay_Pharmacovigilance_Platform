@@ -1,5 +1,5 @@
 import { api } from './api';
-import { PROVINCES_AND_MUNICIPALITIES } from '@/app/data/municipalities';
+import { PROVINCES } from '@/app/data/municipalities';
 
 export interface CatalogItem {
   id: string;
@@ -43,7 +43,7 @@ export const catalogService = {
 
   getProvinces: async (): Promise<string[]> => {
     // Extrae las provincias del archivo municipalities.ts
-    return Object.keys(PROVINCES_AND_MUNICIPALITIES);
+    return PROVINCES;
   },
 
   getVaccines: async (): Promise<VaccineCatalog[]> => {

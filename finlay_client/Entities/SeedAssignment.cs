@@ -103,7 +103,7 @@ public static class SeedAssignment
         Console.WriteLine("📋 Loading AEFI reports...");
 
         var response = await client.GetAsync(
-            "/api/Report/sectionResponsible/assigned?pageNumber=1&pageSize=100"
+            "/api/Report/municipal?state=unassigned&pageNumber=1&pageSize=100"
         );
 
         if (!response.IsSuccessStatusCode)
@@ -160,7 +160,6 @@ public static class SeedAssignment
             {
                 medicalReviewerId = reviewerId,
                 aefiReportId = reportId,
-                assignedAt = DateTime.Parse("2026-04-13T19:35:54.456Z", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
             };
 
             var response = await client.PostAsJsonAsync(

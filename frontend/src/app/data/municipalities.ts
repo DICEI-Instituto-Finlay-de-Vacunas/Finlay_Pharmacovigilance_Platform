@@ -1,115 +1,28 @@
-// Data structure for Cuban provinces and their municipalities
-export const PROVINCES_AND_MUNICIPALITIES = {
-  "Pinar del Río": [
-    "Pinar del Río",
-    "Viñales",
-  ],
-  "Artemisa": [
-    "Artemisa",
-    "Mariel",
-  ], 
-  "Mayabeque": [
-    "San José de las Lajas",
-    "Guines"
-  ],
-  "Isla de la Juventud": [
-    "Nueva Gerona",
-    "Isla de la Juventud rural"
-  ],
-  "La Habana": [
-    "Plaza de la Revolución",
-    "Playa",
-  ],
-  "Matanzas": [
-    "Matanzas",
-    "Varadero",
-  ],
-  "Cienfuegos": [
-    "Cienfuegos",
-    "Cruces"
-  ],
-  "Villa Clara": [
-    "Santa Clara",
-    "Caibarién"
-  ],
+import data from './municipalities.json';
 
-  "Sancti Spíritus": [
-    "Sancti Spíritus",
-    "Trinidad"
-  ],
-  "Ciego de Ávila": [
-    "Ciego de Ávila",
-    "Morón",
-  ],
-  "Camagüey": [
-    "Camagüey",
-    "Florida"
-  ],
-  "Las Tunas": [
-    "Las Tunas",
-    "Puerto Padre"
-  ],
-  "Granma": [
-    "Bayamo",
-    "Manzanillo",
-  ],
-  "Holguín": [
-    "Holguín",
-    "Banes",
-  ],
-  
-  "Santiago de Cuba": [
-    "Santiago de Cuba",
-    "Contramaestre",
-  ],
-  "Guantánamo": [
-    "Guantánamo",
-    "Baracoa",
-  ]
-  
-};
+// Same ids as the database (a server test compares both).
+interface Province {
+  id: number;
+  name: string;
+  municipalities: [number, string][];
+}
 
-// Helper functions
-export const getProvinces = (): string[] => {
-  return Object.keys(PROVINCES_AND_MUNICIPALITIES).sort();
-};
+export const PROVINCES_DATA = data as unknown as Province[];
+export const PROVINCES = PROVINCES_DATA.map((p) => p.name);
 
-export const getMunicipalitiesByProvince = (province: string): string[] => {
-  return PROVINCES_AND_MUNICIPALITIES[province as keyof typeof PROVINCES_AND_MUNICIPALITIES] || [];
-};
+const province = (name: string) => PROVINCES_DATA.find((p) => p.name === name);
 
-export const PROVINCES = Object.keys(PROVINCES_AND_MUNICIPALITIES);
+export const getProvinces = (): string[] => [...PROVINCES].sort((a, b) => a.localeCompare(b, 'es'));
 
-// Get province ID based on name
-export const getProvinceId = (provinceName: string): number => {
-  return PROVINCES.indexOf(provinceName) + 1;
-};
-// Get municipality ID based on province name and municipality name
-export const getMunicipalityId = (provinceName: string, municipalityName: string): number => {
-  const province = getProvinceId(provinceName);
-  let total = 0;
-  for (let i = 0; i < province - 1; i++) {
-    total += getMunicipalitiesByProvince(PROVINCES[i]).length;
-  }
+export const getMunicipalitiesByProvince = (name: string): string[] =>
+  province(name)?.municipalities.map(([, m]) => m) ?? [];
 
+export const getProvinceId = (name: string): number => province(name)?.id ?? 0;
 
-  return total + getMunicipalitiesByProvince(provinceName).indexOf(municipalityName) + 1;
-};
+export const getMunicipalityId = (provinceName: string, municipalityName: string): number =>
+  province(provinceName)?.municipalities.find(([, m]) => m === municipalityName)?.[0] ?? 0;
 
-// Get province name by ID
-export const getProvinceNameById = (provinceId: number): string => {
-  return PROVINCES[provinceId - 1] || "";
-};
+export const getProvinceNameById = (id: number): string => PROVINCES_DATA.find((p) => p.id === id)?.name ?? '';
 
-// Get municipality name by province ID and municipality ID
-export const getMunicipalityNameById = (provinceId: number, municipalityId: number): string => {
-  const provinceName = getProvinceNameById(provinceId);
-  const municipalities = getMunicipalitiesByProvince(provinceName);
-  // Calculate the actual index within the province
-  let provinceStartIndex = 0;
-  for (let i = 0; i < provinceId - 1; i++) {
-    provinceStartIndex += getMunicipalitiesByProvince(PROVINCES[i]).length;
-  }
-  const indexInProvince = municipalityId - provinceStartIndex - 1;
-  return municipalities[indexInProvince] || "";
-};
+export const getMunicipalityNameById = (provinceId: number, municipalityId: number): string =>
+  PROVINCES_DATA.find((p) => p.id === provinceId)?.municipalities.find(([id]) => id === municipalityId)?.[1] ?? '';

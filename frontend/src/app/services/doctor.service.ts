@@ -31,6 +31,7 @@ export interface Doctor {
 
 export interface MedicalReviewer {
   id: string;
+  isActive: boolean;
   fullName: string;
   institution: string;
   phoneNumber: string;
@@ -51,6 +52,9 @@ export interface PaginatedResponse<T> {
 }
 
 export const doctorService = {
+  /** Link for a reviewer who did not get the email; only while the account is not active. */
+  getActivationLink: async (id: string): Promise<string> => (await api.post(`/MedicalReviewer/${id}/activation-link`)).data.link,
+
   registerMedicalReviewer: async (data: DoctorRegistrationData): Promise<DoctorRegistrationResponse> => {
     const res = await api.post('/MedicalReviewer/register', data);
     return res.data;
@@ -67,8 +71,8 @@ export const doctorService = {
         totalCount: data.length,
         pageNumber: 1,
         pageSize: data.length,
-        nextPageUrl: null,
-        previousPageUrl: null,
+        nextPageUrl: undefined,
+        previousPageUrl: undefined,
       };
     }
     return data;

@@ -209,7 +209,9 @@ public class ReportCommandService(
             VaccineId = vaccine?.Id,
             ReportedVaccine = Clean(dto.ReportedVaccine),
             AdministrationDate = date,
-            DatePrecision = date is null ? DatePrecision.NotReported : dto.DatePrecision ?? DatePrecision.Exact,
+            // "Some days ago" is kept as approximate, without making up a date for it.
+            DatePrecision = date is not null ? dto.DatePrecision ?? DatePrecision.Exact
+                : dto.DatePrecision == DatePrecision.Approximate ? DatePrecision.Approximate : DatePrecision.NotReported,
             LotId = lot?.Id,
             ReportedLot = Clean(dto.ReportedLot),
             Site = dto.Site ?? AdministrationSite.NotReported,

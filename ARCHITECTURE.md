@@ -67,7 +67,7 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 
 ### Dependency Injection with Interface Segregation
 - Infrastructure-agnostic application layer; concrete implementations hidden in infrastructure
-- Example: `IEmailService` and `IWhatsAppService` allow runtime switching between EmailJS and OpenWA, or future migration to institutional services
+- Example: `IEmailService` allows switching between EmailJS and the institutional mail server by configuration
 
 ### Mapper Pattern (AutoMapper)
 - Profiles define entity-to-DTO transformations
@@ -203,7 +203,6 @@ One machine with Docker Compose: web and API under one domain, and MySQL. See [`
 | **Authentication** | ASP.NET Core Identity, JWT | User management, token-based auth |
 | **Notices** | Outbox table in MySQL, hosted worker | Survive restarts and power cuts |
 | **Email** | EmailJS | Transactional notifications (dev/demo) |
-| **WhatsApp** | OpenWA | Messaging notifications (dev/demo) |
 | **Logging** | Serilog | Structured logging, file rotation |
 | **PDF Export** | QuestPDF | Report generation |
 | **Excel Export** | ClosedXML | Spreadsheet generation |

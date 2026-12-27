@@ -16,7 +16,7 @@
 
 - **Adverse Event Reporting**: Intuitive forms for healthcare professionals and patients to submit reports.
 - **Case Management**: Complete lifecycle management of pharmacovigilance cases (triage, validation, medical review, follow-up).
-- **Real-time Notifications**: Email (SMTP/EmailJS) and WhatsApp alerts for critical events.
+- **Notices by email** (SMTP or EmailJS), stored in the database until they are sent.
 - **Role-Based Access Control**: Fine-grained permissions for administrators, medical reviewers, and reporters.
 - **Audit Trail**: Full logging of all actions for regulatory compliance.
 - **Secure Authentication**: JWT-based authentication with refresh tokens.

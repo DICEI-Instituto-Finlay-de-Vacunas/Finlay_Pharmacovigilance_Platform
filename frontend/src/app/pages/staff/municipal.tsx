@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   assign, getDuplicate, getDuplicates, getMunicipalReport, getMunicipalReports, getReviewers, resolveDuplicate,
   type DuplicateSide, type Paged, type ReportDetail, type ReportListItem,
@@ -16,6 +16,7 @@ const STATES: Record<string, string> = { 'sin-asignar': 'unassigned', atrasados:
 /** What the municipal head does: see what is late, hand out reports and take them back. */
 export default function MunicipalPage() {
   const [params, setParams] = useSearchParams();
+  const { key: asked } = useLocation(); // changes with every press, also on the tab that is already open
   const view = params.get('ver') ?? 'sin-asignar';
   const page = Number(params.get('pagina') ?? 1);
   const search = params.get('buscar') ?? '';
@@ -44,7 +45,7 @@ export default function MunicipalPage() {
     }
   }, [view, page, search]);
 
-  useEffect(() => void load(), [load]);
+  useEffect(() => void load(), [load, asked]);
   useEffect(() => void getReviewers().then(setReviewers).catch(() => {}), []);
 
   return (

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type User } from '../context/AuthContext';
 import { getCaptchaToken } from '../services/captcha';
 import { Unreachable } from '../services/http';
 import { START } from '../lib/start';
@@ -9,7 +9,7 @@ import { Button, Notice, Page, TextField } from '../ui/kit';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const asked = useLocation().state as { from: string; roles: User['role'][] } | null;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -21,7 +21,8 @@ export default function LoginPage() {
     setError('');
     try {
       const user = await login(email.trim(), password, await getCaptchaToken());
-      navigate(from ?? START[user.role], { replace: true });
+      // Back to the page that asked to sign in, unless it was the page of somebody else.
+      navigate(asked?.roles.includes(user.role) ? asked.from : START[user.role], { replace: true });
     } catch (err) {
       const message = (err as Error).message;
       setError(

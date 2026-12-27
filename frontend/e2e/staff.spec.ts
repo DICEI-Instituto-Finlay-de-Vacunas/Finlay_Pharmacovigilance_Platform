@@ -155,6 +155,35 @@ test('el jefe municipal pasa a otro médico un reporte', async ({ page }) => {
   await expect(card).toContainText('Lo tiene medico2.playa');
 });
 
+test('quien entra después de otra persona llega a su propio trabajo', async ({ page, browser }) => {
+  await page.goto('/assigned-reports?ver=cerrados'); // the page of a reviewer asks to sign in
+  await expect(page).toHaveURL(/login/);
+  await signIn(page, 'jefe.playa', false);
+  await expect(page).toHaveURL(/manage-reports/);
+
+  const owner = await browser.newPage(); // and the owner of the page, to the page
+  await owner.goto('/assigned-reports?ver=cerrados');
+  await signIn(owner, 'medico1.playa', false);
+  await expect(owner).toHaveURL(/assigned-reports\?ver=cerrados/);
+  await owner.close();
+});
+
+for (const [user, tab] of [['jefe.playa', /^Sin asignar/], ['medico1.playa', /^Por revisar/]] as const)
+  test(`pulsar la pestaña abierta o buscar lo mismo dos veces no deja a ${user} esperando`, async ({ page }) => {
+    const report = await sendReport();
+    if (user !== 'jefe.playa') await assign(report.id);
+    await signIn(page, user);
+    const list = page.getByRole('listitem').filter({ hasText: report.code });
+    await page.getByLabel('Buscar').fill(report.code);
+    for (const again of [1, 2]) {
+      await page.getByRole('button', { name: 'Buscar' }).click();
+      await expect(list, `búsqueda ${again}`).toBeVisible();
+      await page.getByRole('button', { name: tab }).click();
+      await expect(list, `pestaña ${again}`).toBeVisible();
+      await expect(page.getByText('Cargando…')).toHaveCount(0);
+    }
+  });
+
 test('ante un posible repetido, el jefe municipal lee los dos reportes antes de decidir', async ({ page }) => {
   const same = { name: `Ficticia ${phone()}`, contact: phone() };
   const first = await sendReport({ ...same, narrative: 'Lo cuento por primera vez.' });

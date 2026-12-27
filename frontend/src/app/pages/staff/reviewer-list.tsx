@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useOutbox } from '../../offline/outbox';
 import { getMyReports, keepForLater, type Fresh, type Paged, type ReportListItem } from '../../services/staff';
@@ -12,6 +12,7 @@ const SIZE = 20;
 export default function ReviewerListPage() {
   const { user, isOffline } = useAuth();
   const [params, setParams] = useSearchParams();
+  const { key: asked } = useLocation(); // changes with every press, also on the tab that is already open
   const state = params.get('ver') ?? 'pendientes';
   const page = Number(params.get('pagina') ?? 1);
   const search = params.get('buscar') ?? '';
@@ -42,7 +43,7 @@ export default function ReviewerListPage() {
       })
       .catch((e: Error) => current && setError(e.message));
     return () => { current = false; };
-  }, [user, state, search, urgent, page, isOffline, sent]);
+  }, [user, state, search, urgent, page, isOffline, sent, asked]);
 
   const waiting = (id: string) => outbox.find((i) => i.kind === 'review' && i.subject === id && i.state !== 'sent');
 

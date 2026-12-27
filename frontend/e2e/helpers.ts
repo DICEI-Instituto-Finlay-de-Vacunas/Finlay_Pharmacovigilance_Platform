@@ -18,8 +18,8 @@ export const api = async (user: string) => {
   return request.newContext({ baseURL: BASE, extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` } });
 };
 
-export const signIn = async (page: Page, user: string) => {
-  await page.goto('/login');
+export const signIn = async (page: Page, user: string, open = true) => {
+  if (open) await page.goto('/login');
   await page.getByLabel('Correo').fill(`${user}@ejemplo.test`);
   await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();

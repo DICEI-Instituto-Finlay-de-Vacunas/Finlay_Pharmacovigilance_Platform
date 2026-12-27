@@ -1,5 +1,8 @@
 # Despliegue del piloto (coste 0, sin tarjeta)
 
+> Este documento describe el piloto en línea, **solo para datos inventados**. Para un servidor propio, vea
+> [`deploy/README.md`](../deploy/README.md) y la [decisión pendiente](infraestructura/decision-servidor.md).
+
 Arquitectura del piloto tal como está desplegada:
 
 ```text
@@ -36,7 +39,6 @@ frontend usa `VITE_API_TIMEOUT=60000`).
 | `Infrastructure/Migrations/` versionada | Sin migraciones, una base vacía nunca recibía el esquema. |
 | Columnas GUID con `ascii_bin` en la migración inicial | TiDB rechaza `ascii_general_ci`, que Pomelo usa por defecto; `ascii_bin` vale en MySQL 8 y en TiDB. |
 | `Database__AutoMigrate=true` | Aplica las migraciones al arrancar en cualquier entorno. |
-| `MESSAGING_TRANSPORT=InMemory` | Sin RabbitMQ: los eventos se procesan en el mismo proceso (una sola instancia). |
 | La API escucha en `$PORT` (por defecto 5137) | Railway inyecta el puerto. |
 | `Cors__AllowedOrigins` | Añade el dominio de Cloudflare sin recompilar. |
 | `GET /health` | Health check del host. |
@@ -46,7 +48,7 @@ frontend usa `VITE_API_TIMEOUT=60000`).
 | `Frontend__BaseUrl` | El enlace del correo de activación apuntaba fijo a `http://localhost:5173`. |
 | Formulario de reporte: `finishDate` vacío se envía como `null` | Con `""` la API rechazaba todo reporte sin fecha de fin del evento. |
 | Formulario de reporte: errores reales en vez de "captcha inválido" | Cualquier 400 se mostraba como fallo de captcha. |
-| Captcha verificado en el servidor (reporte público, consulta y login) | Estaba comentado: el widget se mostraba pero cualquier bot podía enviar reportes o probar contraseñas. |
+| Captcha verificado en el servidor (reporte público y login) | Estaba comentado: el widget se mostraba pero cualquier bot podía enviar reportes o probar contraseñas. |
 
 ## 1. Base de datos: TiDB Cloud Starter
 
@@ -82,7 +84,6 @@ frontend usa `VITE_API_TIMEOUT=60000`).
    | Variable | Valor |
    | --- | --- |
    | `ASPNETCORE_ENVIRONMENT` | `Production` |
-   | `MESSAGING_TRANSPORT` | `InMemory` |
    | `Database__AutoMigrate` | `true` |
    | `Setup__AllowAdminRegistration` | `false` |
    | `ConnectionStrings__AppDbConnectionString` | cadena del paso 1 (secreto) |
@@ -113,8 +114,8 @@ URL de la API y la site key del captcha, así que no hacen falta variables de bu
    Volver a `false` y desplegar. Con datos válidos, el endpoint debe responder 404.
 2. **Catálogos:** síntomas, vacunas y lotes desde *Gestionar Catálogo*. Los **centros de vacunación no tienen pantalla**: se
    crean con `POST /api/VaccinationCenter/register` (rol Admin).
-3. **Jefes de sección:** cada reporte se asigna al jefe de sección del **municipio del paciente**. Sin uno en ese municipio,
-   el reporte se rechaza con *No SectionResponsible found*.
+3. **Jefes de sección:** cada reporte llega al jefe de sección del **municipio del paciente**. Si no hay uno, espera en
+   *Sin asignar*, donde el administrador lo ve y lo envía a quien toque.
 
 El cliente `finlay_client/` puede cargar datos de ejemplo, pero no lee argumentos: toma la URL de `finlay_client/.env`
 (`API_BASE_URL=https://<api>`, sin `/api`), ejecuta solo los seeds no comentados en `Program.cs` e inicia sesión con
@@ -122,16 +123,12 @@ administradores de prueba con contraseña fija en el código. No usarlo contra u
 
 ## 6. Limitaciones conocidas del piloto
 
-- **Captcha:** el servidor verifica el token en el reporte público, la consulta de reporte y el login. Los administradores y
-  médicos revisores autenticados envían reportes sin captcha. Si Friendly Captcha no responde, nadie puede iniciar sesión.
-- **Correos desactivados en el código:** la confirmación del reporte, la asignación al revisor y el aviso al reportante están
-  comentados en sus consumers. Solo se envía el correo de activación de los médicos revisores. Crear un jefe de sección no
-  envía correo.
-- **Datos personales en los logs:** `EmailJsService` escribe en consola el HTML completo de cada correo.
-- **Mensajería en memoria:** si el servicio se reinicia, los eventos pendientes se pierden. Una sola instancia.
-- **Cookies de terceros:** Safari (y navegadores que bloquean cookies de terceros) no envía la cookie de renovación; allí la
-  sesión caduca con el access token (60 min). Se resuelve con un dominio propio común para frontend y API.
+- **Captcha:** se comprueba al enviar el reporte y al iniciar sesión. Si Friendly Captcha no responde, se admite un número
+  menor de reportes e intentos por conexión (`Abuse__*`), así que nadie se queda fuera.
+- **Correos:** avisan al jefe municipal de un reporte nuevo o atrasado y al médico de una asignación. No llevan datos del
+  paciente. Los pendientes están en la base de datos y sobreviven a un reinicio. El plan gratuito de EmailJS son 200 al mes.
+- **Cookies de terceros:** Safari (y navegadores que las bloquean) no envía la cookie de renovación; allí la sesión caduca a
+  los 60 minutos. En un servidor propio no ocurre, porque la web y la API comparten dominio.
 - **Logs** (`logs/`) en disco efímero: usar los de Railway.
-- **Límites de peticiones** (`RateLimitingMiddleware`) prácticamente ilimitados: ajustarlos antes de abrir el sistema.
-- **WhatsApp** (`WhatsApp__*`) opcional; no configurado.
+- **Límites generales de peticiones** (`RateLimitingMiddleware`) prácticamente ilimitados: ajustarlos antes de abrir el sistema.
 - Los planes gratuitos cambian: revisar las condiciones de cada proveedor.

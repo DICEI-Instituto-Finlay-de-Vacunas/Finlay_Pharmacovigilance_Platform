@@ -1,167 +1,119 @@
-import { useEffect, lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/app/context/AuthContext";
-import { ReportProvider } from "@/app/context/ReportContext";
-import { Navigation } from "@/app/components/navigation";
-import ProtectedRoute from "@/app/components/ProtectedRoute";
-import { Footer } from "@/app/components/footer";
-import { HomePage } from "@/app/components/pages/home-page";
-import { InformationPage } from "@/app/components/pages/information-page";
-import { LoginPage } from "@/app/components/pages/login-page";
-import { AssignedReport } from "@/app/services/report.service";
-import { Toaster } from "@/app/components/ui/sonner";
+import { Suspense, lazy, useEffect, useState, type ReactElement } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { AuthProvider, useAuth, type User } from '@/app/context/AuthContext';
+import ProtectedRoute from '@/app/components/ProtectedRoute';
+import { Navigation } from '@/app/components/navigation';
+import { Footer } from '@/app/components/footer';
+import { UpdateNotice } from '@/app/components/update-notice';
+import { Loading } from '@/app/ui/kit';
+import { START } from '@/app/lib/start';
+import HomePage from '@/app/pages/home';
 
-// Lazy load heavy pages to reduce initial bundle and improve LCP
-const ReportPage = lazy(() => import("@/app/components/pages/report-page"));
-const TrackReportPage = lazy(() => import("@/app/components/pages/track-report-page"));
-const ConsultationPage = lazy(() => import("@/app/components/pages/consultation-page"));
-const DetailPage = lazy(() => import("@/app/components/pages/detail-page"));
-const DashboardPage = lazy(() => import("@/app/components/pages/dashboard-page"));
-const DoctorDashboard = lazy(() => import("@/app/components/pages/doctor-dashboard"));
-const EditReportPage = lazy(() => import("@/app/components/pages/edit-report-page"));
-const AdminDashboard = lazy(() => import("@/app/components/pages/admin-dashboard"));
-const ManageDoctorsPage = lazy(() => import("@/app/components/pages/manage-doctors-page"));
-const ManageReportsPage = lazy(() => import("@/app/components/pages/manage-reports-page"));
-const SectionManagerDashboard = lazy(() => import("@/app/components/pages/section-manager-dashboard"));
-const AssignedReportsPage = lazy(() => import("@/app/components/pages/assigned-reports-page"));
-const ReviewReportPage = lazy(() => import("@/app/components/pages/review-report-page"));
-const ActivateAccountPage = lazy(() => import("@/app/components/pages/activate-account-page"));
-const ManageCatalogPage = lazy(() => import("@/app/components/pages/manage-catalog-page"));
-const ManageSectionResponsiblePage = lazy(() => import("@/app/components/pages/manage-section-responsible-page"));
+// Each page is loaded when it is needed, so that a family only downloads the form.
+const ReportPage = lazy(() => import('@/app/pages/report/report-page'));
+const MyReportsPage = lazy(() => import('@/app/pages/my-reports'));
+const PaperSheetPage = lazy(() => import('@/app/pages/paper-sheet'));
+const LoginPage = lazy(() => import('@/app/pages/login'));
+const ReviewerListPage = lazy(() => import('@/app/pages/staff/reviewer-list'));
+const ReviewPage = lazy(() => import('@/app/pages/staff/review'));
+const MunicipalPage = lazy(() => import('@/app/pages/staff/municipal'));
+const MunicipalReportPage = lazy(() => import('@/app/pages/staff/municipal').then((m) => ({ default: m.MunicipalReportPage })));
+const UnassignedPage = lazy(() => import('@/app/pages/staff/unassigned'));
+const InformationPage = lazy(() => import('@/app/components/pages/information-page').then((m) => ({ default: m.InformationPage })));
+const ActivateAccountPage = lazy(() => import('@/app/components/pages/activate-account-page'));
+const ConsultationPage = lazy(() => import('@/app/components/pages/consultation-page'));
+const DetailPage = lazy(() => import('@/app/components/pages/detail-page'));
+const AdminDashboard = lazy(() => import('@/app/components/pages/admin-dashboard'));
+const ManageDoctorsPage = lazy(() => import('@/app/components/pages/manage-doctors-page'));
+const SectionManagerDashboard = lazy(() => import('@/app/components/pages/section-manager-dashboard'));
+const ManageCatalogPage = lazy(() => import('@/app/components/pages/manage-catalog-page'));
+const ManageSectionResponsiblePage = lazy(() => import('@/app/components/pages/manage-section-responsible-page'));
+const Toaster = lazy(() => import('@/app/components/ui/sonner').then((m) => ({ default: m.Toaster })));
 
-// Loading fallback component
-function PageLoader() {
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center text-gray-600">Cargando...</div>
-    </div>
-  );
-}
+const only = (role: User['role'], page: ReactElement) => <ProtectedRoute roles={[role]}>{page}</ProtectedRoute>;
 
-// Suspense wrapper for route transitions
-function RouteWrapper({ children }: { children: React.ReactElement }) {
-  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
-}
-
-function AppContent() {
-  const { isAuthenticated, user, isLoading } = useAuth();
+function Detail() {
+  const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
+  return <DetailPage reportId={id} onNavigate={() => navigate('/consultation')} />;
+}
+function Consultation() {
+  const navigate = useNavigate();
+  return <ConsultationPage onNavigate={(_page: string, id?: string) => navigate(`/detail/${id}`)} />;
+}
+function Activate() {
+  const navigate = useNavigate();
+  return <ActivateAccountPage onNavigate={() => navigate('/login')} />;
+}
 
-  const pagePathMap: Record<string, string> = {
-    "activate-account": "/activate-account",
-    login: "/login",
-    information: "/information",
-    report: "/report",
-    "track-report": "/track-report",
-    consultation: "/consultation",
-    detail: "/detail",
-    dashboard: "/dashboard",
-    "doctor-dashboard": "/doctor-dashboard",
-    "assigned-reports": "/assigned-reports",
-    "review-report": "/review-report",
-    "admin-dashboard": "/admin-dashboard",
-    "manage-catalog": "/manage-catalog",
-    "manage-section-responsible": "/manage-section-responsible",
-    "manage-doctors": "/manage-doctors",
-    "manage-reports": "/manage-reports",
-    "section-manager-dashboard": "/section-manager-dashboard",
-    "edit-report": "/edit-report",
-    home: "/",
-  };
-
-  const handleNavigate = (page: string, reportId?: string, action?: string, payload?: AssignedReport) => {
-    const path = pagePathMap[page] || "/";
-    const state: any = {};
-    if (reportId) state.reportId = reportId;
-    if (payload) state.report = payload;
-    if (action) state.action = action;
-    // use react-router navigation instead of manual history manipulation
-    navigate(path, { state });
-    window.scrollTo(0, 0);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center text-gray-700">Cargando sesión...</div>
-      </div>
-    );
-  }
-
-  const locationState = (location.state || {}) as any;
-  const selectedReportId = locationState.reportId as string | undefined;
-  const selectedReport = locationState.report as AssignedReport | undefined;
-
+function Layout() {
+  const { user } = useAuth();
   return (
-    <div className="flex flex-col min-h-screen">
-      <Navigation onNavigate={handleNavigate} />
-      <main className={`flex-1`}>
-        <Routes>
-          <Route path="/" element={<HomePage onNavigate={handleNavigate} />} />
-          <Route path="/home" element={<HomePage onNavigate={handleNavigate} />} />
-          <Route path="/login" element={<LoginPage onNavigate={handleNavigate} />} />
-          <Route path="/report" element={<RouteWrapper><ReportPage onNavigate={handleNavigate} /></RouteWrapper>} />
-          <Route path="/track-report" element={<RouteWrapper><TrackReportPage onNavigate={handleNavigate} /></RouteWrapper>} />
-          <Route path="/information" element={<InformationPage />} />
-          <Route path="/activate-account" element={<RouteWrapper><ActivateAccountPage onNavigate={handleNavigate} /></RouteWrapper>} />
-
-          <Route
-            path="/consultation"
-            element={<ProtectedRoute><RouteWrapper><ConsultationPage onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>}
-          />
-
-          <Route
-            path="/detail"
-            element={<ProtectedRoute><RouteWrapper><DetailPage reportId={selectedReportId} onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>}
-          />
-
-          <Route path="/dashboard" element={<ProtectedRoute><RouteWrapper><DashboardPage /></RouteWrapper></ProtectedRoute>} />
-
-          <Route
-            path="/doctor-dashboard"
-            element={<ProtectedRoute roles={["MedicalReviewer"]}><RouteWrapper><DoctorDashboard onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>}
-          />
-
-          <Route
-            path="/assigned-reports"
-            element={<ProtectedRoute roles={["MedicalReviewer"]}><RouteWrapper><AssignedReportsPage onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>}
-          />
-
-          <Route
-            path="/review-report"
-            element={<ProtectedRoute roles={["MedicalReviewer"]}><RouteWrapper><ReviewReportPage reportId={selectedReportId} report={selectedReport} onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>}
-          />
-
-          <Route path="/admin-dashboard" element={<ProtectedRoute roles={["Admin"]}><RouteWrapper><AdminDashboard /></RouteWrapper></ProtectedRoute>} />
-          <Route path="/manage-catalog" element={<ProtectedRoute roles={["Admin"]}><RouteWrapper><ManageCatalogPage /></RouteWrapper></ProtectedRoute>} />
-          <Route path="/manage-section-responsible" element={<ProtectedRoute roles={["Admin"]}><RouteWrapper><ManageSectionResponsiblePage onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>} />
-
-          <Route path="/manage-doctors" element={<ProtectedRoute roles={["SectionResponsible"]}><RouteWrapper><ManageDoctorsPage onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>} />
-          <Route path="/manage-reports" element={<ProtectedRoute roles={["SectionResponsible"]}><RouteWrapper><ManageReportsPage onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>} />
-          <Route path="/section-manager-dashboard" element={<ProtectedRoute roles={["SectionResponsible"]}><RouteWrapper><SectionManagerDashboard /></RouteWrapper></ProtectedRoute>} />
-
-          <Route path="/edit-report" element={<ProtectedRoute><RouteWrapper><EditReportPage reportId={selectedReportId} onNavigate={handleNavigate} /></RouteWrapper></ProtectedRoute>} />
-
-          {/* fallback to home for unknown routes */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 print:bg-white">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-lg">Ir al contenido</a>
+      {import.meta.env.VITE_PILOT_NOTICE && (
+        <p role="note" data-testid="pilot" className="bg-[#7C2D12] px-4 py-2 text-center text-lg font-bold text-white print:border-2 print:border-black print:bg-white print:text-black">{import.meta.env.VITE_PILOT_NOTICE}</p>
+      )}
+      <Navigation />
+      <UpdateNotice />
+      <main id="contenido" className="flex-1"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <Footer />
-      <Toaster />
+      {user && <Suspense fallback={null}><Toaster /></Suspense>}
     </div>
   );
+}
+
+/** A new version was published and a piece of the old one is no longer on the server. */
+function useReloadOnMissingPiece() {
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    const onError = (e: Event) => { e.preventDefault(); if (navigator.onLine && !asked) { setAsked(true); location.reload(); } };
+    window.addEventListener('vite:preloadError', onError);
+    return () => window.removeEventListener('vite:preloadError', onError);
+  }, [asked]);
 }
 
 export default function App() {
+  useReloadOnMissingPiece();
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ReportProvider>
-          <AppContent />
-        </ReportProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="report" element={<ReportPage key="family" />} />
+            <Route path="report/profesional" element={<ReportPage key="professional" mode="professional" />} />
+            <Route path="report/hoja" element={<PaperSheetPage />} />
+            <Route path="track-report" element={<MyReportsPage />} />
+            <Route path="information" element={<InformationPage />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="activate-account" element={<Activate />} />
+
+            <Route path="assigned-reports" element={only('MedicalReviewer', <ReviewerListPage />)} />
+            <Route path="assigned-reports/:id" element={only('MedicalReviewer', <ReviewPage />)} />
+            <Route path="staff-report" element={only('MedicalReviewer', <ReportPage key="staff" mode="staff" />)} />
+
+            <Route path="manage-reports" element={only('SectionResponsible', <MunicipalPage />)} />
+            <Route path="manage-reports/:id" element={only('SectionResponsible', <MunicipalReportPage />)} />
+            <Route path="manage-doctors" element={only('SectionResponsible', <ManageDoctorsPage />)} />
+            <Route path="section-manager-dashboard" element={only('SectionResponsible', <SectionManagerDashboard />)} />
+
+            <Route path="unassigned-reports" element={only('Admin', <UnassignedPage />)} />
+            <Route path="consultation" element={only('Admin', <Consultation />)} />
+            <Route path="detail/:id" element={only('Admin', <Detail />)} />
+            <Route path="admin-dashboard" element={only('Admin', <AdminDashboard />)} />
+            <Route path="manage-catalog" element={only('Admin', <ManageCatalogPage />)} />
+            <Route path="manage-section-responsible" element={only('Admin', <ManageSectionResponsiblePage />)} />
+            <Route path="dashboard" element={<Start />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   );
+}
+
+function Start() {
+  const { user } = useAuth();
+  return <Navigate to={user ? START[user.role] : '/'} replace />;
 }

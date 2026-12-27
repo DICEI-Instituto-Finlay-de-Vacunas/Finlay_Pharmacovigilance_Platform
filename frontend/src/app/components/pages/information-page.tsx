@@ -45,27 +45,14 @@ export function InformationPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-gray-700 leading-relaxed">
-                  El Sistema de Farmacovigilancia del Instituto Finlay de Vacunas es una plataforma 
-                  desarrollada como parte de un proyecto de tesis académica para fortalecer la vigilancia 
+                  El Sistema de Farmacovigilancia del Instituto Finlay de Vacunas es una plataforma
+                  para fortalecer la vigilancia 
                   de eventos adversos asociados a vacunas en Cuba.
                 </p>
                 <p className="text-gray-700 leading-relaxed">
                   Inspirado en sistemas internacionales como VAERS (USA), pero diseñado con mejoras en 
                   usabilidad, accesibilidad y claridad para usuarios médicos, investigadores y ciudadanos.
                 </p>
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
-                  <div className="flex gap-3">
-                    <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="font-semibold text-blue-900 mb-1">Proyecto Académico</h4>
-                      <p className="text-sm text-blue-800">
-                        Este sistema forma parte de una tesis de investigación en el campo de la 
-                        farmacovigilancia y salud pública. Los datos son manejados con fines científicos 
-                        y de mejora de la seguridad vacunal.
-                      </p>
-                    </div>
-                  </div>
-                </div>
               </CardContent>
             </Card>
 
@@ -225,10 +212,10 @@ export function InformationPage() {
                   <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg">
                     <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-semibold text-green-900 mb-1">Anonimato Garantizado</h4>
+                      <h4 className="font-semibold text-green-900 mb-1">Solo lo imprescindible</h4>
                       <p className="text-sm text-green-800">
-                        Los datos personales identificables no son requeridos. Solo se solicita 
-                        información demográfica básica para análisis epidemiológico.
+                        Pedimos un nombre o unas iniciales, la edad y un teléfono o correo para poder llamarle.
+                        No es anónimo: lo leen el jefe de vacunación de su municipio y el médico que revisa el caso.
                       </p>
                     </div>
                   </div>

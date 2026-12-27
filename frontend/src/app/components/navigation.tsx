@@ -1,305 +1,78 @@
-import { Shield, FileText, BarChart3, Info, Menu, X, LogOut } from "lucide-react";
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Button } from "@/app/components/ui/button";
-import { useAuth } from "@/app/context/AuthContext";
-import logo from "@/assets/images/logo.webp";
-import { translateRole } from "../utils/translations";
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth, type User } from '@/app/context/AuthContext';
+import { flush, pendingOf, useOutbox } from '@/app/offline/outbox';
+import { Button, Notice } from '@/app/ui/kit';
+import logo from '@/assets/images/logo-small.webp';
 
-interface NavigationProps {
-  onNavigate?: (page: string, reportId?: string, action?: string) => void; // optional compatibility wrapper
-}
+const LINKS: Record<User['role'] | 'public', [string, string][]> = {
+  public: [['/report', 'Reportar'], ['/track-report', 'Mis reportes'], ['/information', 'Información'], ['/login', 'Entrar']],
+  MedicalReviewer: [['/assigned-reports', 'Mis reportes'], ['/staff-report', 'Pasar un reporte'], ['/information', 'Información']],
+  SectionResponsible: [['/manage-reports', 'Reportes'], ['/manage-doctors', 'Médicos'], ['/section-manager-dashboard', 'Panel'], ['/information', 'Información']],
+  Admin: [
+    ['/unassigned-reports', 'Sin asignar'], ['/consultation', 'Reportes'], ['/admin-dashboard', 'Panel'],
+    ['/manage-catalog', 'Catálogo'], ['/manage-section-responsible', 'Jefes municipales'], ['/information', 'Información'],
+  ],
+};
 
-export function Navigation({ onNavigate }: NavigationProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, logout } = useAuth();
+export function Navigation() {
+  const { user, isOffline, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
+  useOutbox(); // repaints the counter
+  const pending = user ? pendingOf(user.id).length : 0;
 
-  const navItems = [
-    { id: "home", label: "Inicio", icon: Shield },
-    ...(user?.role === 'MedicalReviewer' ? [
-      //{ id: "report", label: "Reportar Evento", icon: FileText },
-      { id: "assigned-reports", label: "Reportes Asignados", icon: BarChart3 },
-      //{ id: "doctor-dashboard", label: "Mi Panel", icon: BarChart3 },
-    ] : []),
-    // ...(user?.role === 'paciente' ? [
-    //   { id: "report", label: "Reportar Evento", icon: FileText },
-    // ] : []),
-    ...(user?.role === 'SectionResponsible' ? [
-      { id: "manage-doctors", label: "Gestionar Médicos", icon: FileText },
-      { id: "manage-reports", label: "Gestionar Reportes", icon: FileText },
-      { id: "section-manager-dashboard", label: "Dashboard", icon: BarChart3 },
-    ] : []),
-    ...(user?.role === 'Admin' ? [
-      { id: "consultation", label: "Consultar Reportes", icon: BarChart3 },
-      { id: "admin-dashboard", label: "Dashboard", icon: BarChart3 },
-      { id: "manage-catalog", label: "Gestionar Catálogo", icon: FileText },
-      { id: "manage-section-responsible", label: "Gestionar Jefes Sección", icon: FileText },
-    ] : []),
-    ...(!user ? [
-      { id: "report", label: "Reportar Evento", icon: FileText },
-    ] : []),
-    { id: "information", label: "Información", icon: Info },
-  ];
-
-  const pagePathMap: Record<string, string> = {
-    "activate-account": "/activate-account",
-    login: "/login",
-    information: "/information",
-    report: "/report",
-    "track-report": "/track-report",
-    consultation: "/consultation",
-    detail: "/detail",
-    dashboard: "/dashboard",
-    "doctor-dashboard": "/doctor-dashboard",
-    "assigned-reports": "/assigned-reports",
-    "review-report": "/review-report",
-    "admin-dashboard": "/admin-dashboard",
-    "manage-catalog": "/manage-catalog",
-    "manage-section-responsible": "/manage-section-responsible",
-    "manage-doctors": "/manage-doctors",
-    "manage-reports": "/manage-reports",
-    "section-manager-dashboard": "/section-manager-dashboard",
-    "edit-report": "/edit-report",
-    home: "/",
-  };
-
-  const getPageFromPath = (path: string) => {
-    switch (path.replace(/\/+$/, "")) {
-      case "/activate-account":
-        return "activate-account";
-      case "/login":
-        return "login";
-      case "/information":
-        return "information";
-      case "/report":
-        return "report";
-      case "/track-report":
-        return "track-report";
-      case "/consultation":
-        return "consultation";
-      case "/detail":
-        return "detail";
-      case "/dashboard":
-        return "dashboard";
-      case "/doctor-dashboard":
-        return "doctor-dashboard";
-      case "/assigned-reports":
-        return "assigned-reports";
-      case "/review-report":
-        return "review-report";
-      case "/admin-dashboard":
-        return "admin-dashboard";
-      case "/manage-catalog":
-        return "manage-catalog";
-      case "/manage-section-responsible":
-        return "manage-section-responsible";
-      case "/manage-doctors":
-        return "manage-doctors";
-      case "/manage-reports":
-        return "manage-reports";
-      case "/section-manager-dashboard":
-        return "section-manager-dashboard";
-      case "/edit-report":
-        return "edit-report";
-      default:
-        return "home";
-    }
-  };
-
-  const currentPage = getPageFromPath(location.pathname);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch {
-      // Ignorar errores de logout, la navegación y limpieza local deben continuar.
-    }
-
-    // prefer react-router navigation; fall back to onNavigate prop for compatibility
-    if (onNavigate) {
-      onNavigate('login');
-    } else {
-      navigate('/login');
-    }
+  const leave = async () => {
+    setLeaving(false);
+    await logout();
+    navigate('/login');
   };
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo and Title */}
-          {/* <div 
-            className="flex items-center gap-3 cursor-pointer"
-            onClick={() => onNavigate("home")}
-          >
-            <div className="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden bg-white border border-gray-200">
-              <img src={logo} alt="Instituto Finlay Logo" className="w-full h-full object-contain" />
+    <header className="border-b-2 bg-white print:hidden">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 px-4 py-2">
+        <Link to="/" className="mr-auto rounded focus-visible:outline-3 focus-visible:outline-[#F59E0B]">
+          <img src={logo} alt="Instituto Finlay de Vacunas. Inicio" width={130} height={38} />
+        </Link>
+        <button type="button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}
+          className="min-h-12 rounded-lg border-2 border-[#0A4B8F] px-4 text-lg font-semibold text-[#0A4B8F] lg:hidden">Menú</button>
+        <nav id="menu" aria-label="Principal" className={`w-full lg:flex lg:w-auto lg:items-center ${open ? '' : 'hidden'}`}>
+          <ul className="lg:flex">
+            {LINKS[user?.role ?? 'public'].map(([to, label]) => (
+              <li key={to}>
+                <NavLink to={to} onClick={() => setOpen(false)}
+                  className={({ isActive }) => `flex min-h-12 items-center rounded px-3 text-lg text-[#0A4B8F] hover:bg-[#E8F0F7] ${isActive ? 'font-bold underline underline-offset-8' : ''}`}>{label}</NavLink>
+              </li>
+            ))}
+          </ul>
+          {user && (
+            <div className="flex items-center gap-3 border-t-2 px-3 py-1 lg:border-t-0">
+              <span className="text-base text-slate-700">{user.name}</span>
+              <button type="button" className="min-h-12 px-2 text-lg font-semibold text-[#B91C1C] underline" onClick={() => (pending ? setLeaving(true) : void leave())}>Salir</button>
             </div>
-            <div className="hidden sm:block">
-              <div className="text-sm font-semibold" style={{ color: "#0A4B8F" }}>
-                Sistema de Farmacovigilancia
-              </div>
-              <div className="text-xs text-gray-600">
-                Instituto Finlay de Vacunas
-              </div>
-            </div>
-          </div> */}
-<div 
-  className="flex items-center gap-3 cursor-pointer"
-  onClick={() => onNavigate("home")}
->
-  <img 
-    src={logo} 
-    alt="Instituto Finlay Logo" 
-    className="h-15 w-auto object-contain"
-  />
-
-  <div className="hidden sm:block leading-tight">
-    {/* <div className="text-sm font-semibold" style={{ color: "#0A4B8F" }}>
-      Sistema de Farmacovigilancia
-    </div> */}
-    {/* <div className="text-xs text-gray-500">
-      Instituto Finlay de Vacunas
-    </div> */}
-  </div>
-</div>
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPage === item.id;
-              return (
-                <Button
-                  key={item.id}
-                  variant="ghost"
-                  className={`flex items-center gap-2 px-4 py-2 rounded-md transition-colors ${
-                    isActive 
-                      ? "text-white" 
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                  style={isActive ? { backgroundColor: "#0A4B8F" } : {}}
-                  onClick={() => {
-                    const path = pagePathMap[item.id] || '/';
-                    navigate(path);
-                    if (onNavigate) onNavigate(item.id);
-                  }}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm">{item.label}</span>
-                </Button>
-              );
-            })}
-            {user && (
-              <div className="ml-4 pl-4 border-l border-gray-200 flex items-center gap-3">
-                <span className="text-sm text-gray-700">
-                  {user.name} <span className="text-xs text-gray-500">({translateRole(user.role)})</span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Salir
-                </Button>
-              </div>
-            )}
-            {!user && (
-              <div className="ml-4 pl-4 border-l border-gray-200 flex items-center gap-2">
-               
-                <Button
-                  onClick={() => onNavigate('login')}
-                  style={{ backgroundColor: "#0A4B8F" }}
-                >
-                  Iniciar Sesión
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5" />
-              ) : (
-                <Menu className="w-5 h-5" />
-              )}
-            </Button>
+          )}
+        </nav>
+      </div>
+      {user && (isOffline || pending > 0) && (
+        <div role="status" className="border-t-2 bg-amber-50 px-4 py-2 text-base text-slate-900">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4">
+            {isOffline && <span>Sin conexión. Puede seguir trabajando: se envía cuando vuelva.</span>}
+            {pending > 0 && <span><strong>{pending}</strong> por enviar, guardado en este equipo.</span>}
+            {pending > 0 && <button type="button" className="min-h-11 font-semibold text-[#0A4B8F] underline" onClick={() => void flush(true)}>Enviar ahora</button>}
           </div>
         </div>
-
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-200 py-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  className={`w-full flex items-center gap-3 px-4 py-3 transition-colors ${
-                    isActive 
-                      ? "text-white" 
-                      : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                  style={isActive ? { backgroundColor: "#0A4B8F" } : {}}
-                  onClick={() => {
-                    onNavigate(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm">{item.label}</span>
-                </button>
-              );
-            })}
-            {user && (
-              <>
-                <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-700">{user.name}</p>
-                    <p className="text-xs text-gray-500">{translateRole(user.role)}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    handleLogout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="text-sm">Salir</span>
-                </button>
-              </>
-            )}
-            {!user && (
-                <div className="border-t border-gray-200 py-2">
-                <button
-                  onClick={() => {
-                    const path = pagePathMap['login'] || '/login';
-                    navigate(path);
-                    if (onNavigate) onNavigate('login');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-3 transition-colors text-white"
-                  style={{ backgroundColor: "#0A4B8F" }}
-                >
-                  <span className="text-sm">Iniciar Sesión</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </nav>
+      )}
+      {leaving && (
+        <div className="mx-auto max-w-5xl p-4">
+          <Notice tone="danger" role="alertdialog" title={`Tiene ${pending} por enviar en este equipo. Si sale ahora, se borra y se pierde.`}>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Button onClick={() => setLeaving(false)}>Seguir aquí</Button>
+              <Button tone="danger" onClick={() => void leave()}>Salir y borrar</Button>
+            </div>
+          </Notice>
+        </div>
+      )}
+    </header>
   );
 }

@@ -543,7 +543,7 @@ map.fitBounds(
 
         map.addSource('cuba-labels', {
           type: 'geojson',
-          data: provinceLabelPoints,
+          data: provinceLabelPoints as GeoJSON.FeatureCollection,
         });
 
         map.addLayer({
@@ -637,7 +637,7 @@ map.fitBounds(
     }
 
     if (existingMap?.getSource('cuba-labels')) {
-      (existingMap.getSource('cuba-labels') as maplibregl.GeoJSONSource).setData(provinceLabelPoints);
+      (existingMap.getSource('cuba-labels') as maplibregl.GeoJSONSource).setData(provinceLabelPoints as GeoJSON.FeatureCollection);
     }
   }, [augmentedCubaGeo, provinceLabelPoints, legendStops, provinceMap]);
 
@@ -658,7 +658,7 @@ map.fitBounds(
           </Alert>
         )}
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "performance" | "report" | "vaccines")} className="w-full">
           <TabsList className="grid w-full grid-cols-3 gap-2 mb-6">
             <TabsTrigger value="performance">Rendimiento</TabsTrigger>
             <TabsTrigger value="report">Reporte</TabsTrigger>

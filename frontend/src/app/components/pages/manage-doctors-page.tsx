@@ -11,13 +11,26 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } 
 
 
 
-interface ManageDoctorsPageProps {
-  onNavigate: (page: string, reportId?: string, action?: string) => void;
+
+
+/** The email may not arrive: the municipal head can hand over the link in another way. */
+function ActivationLink({ id }: { id: string }) {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <div className="mb-4 space-y-2 rounded-lg border-2 border-amber-600 bg-amber-50 p-3">
+      <p>Todavía no ha activado su cuenta. Si no le llegó el correo, dele este enlace en persona o por teléfono. Vale 24 horas.</p>
+      {link ? (
+        <input readOnly aria-label="Enlace para activar la cuenta" value={link} onFocus={(e) => e.target.select()} className="w-full rounded border-2 border-slate-500 bg-white p-2" />
+      ) : (
+        <Button variant="outline" onClick={() => doctorService.getActivationLink(id).then(setLink).catch((e: Error) => setError(e.message))}>Ver el enlace</Button>
+      )}
+      {error && <p role="alert" className="font-semibold text-red-700">{error}</p>}
+    </div>
+  );
 }
 
-
-export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps) {
-  void onNavigate;
+export default function ManageDoctorsPage() {
   const [medicalReviewers, setMedicalReviewers] = useState<MedicalReviewer[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -261,7 +274,7 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
 
       // Determinar si es éxito o error basado en la respuesta
       if (response.success === true || response.type === 'OperationSuccess' || response.type?.toLowerCase().includes('success')) {
-        toast.success(response.message || "Médico registrado exitosamente");
+        toast.success("Médico registrado. Le enviamos un correo para activar su cuenta. Si no le llega, abra su ficha y dele el enlace.");
 
         setFormData({
           userName: "",
@@ -658,7 +671,7 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
                             </div>
 
                             <div className="flex-shrink-0 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-green-100 text-green-700">
-                              Registrado
+                              {reviewer.isActive ? "Activo" : "Sin activar"}
                             </div>
                           </div>
 
@@ -672,6 +685,7 @@ export default function ManageDoctorsPage({ onNavigate }: ManageDoctorsPageProps
                         {/* Expanded View */}
                         {isExpanded && (
                           <div className="mt-4 pt-4 border-t border-gray-200 space-y-3">
+                            {!reviewer.isActive && <ActivationLink id={reviewer.id} />}
                             <div className="grid gap-4 lg:grid-cols-[220px_1fr] items-center">
                               <div className="h-40 w-full rounded-lg bg-slate-50 border border-slate-200 p-3">
                                 <ResponsiveContainer width="100%" height="100%">

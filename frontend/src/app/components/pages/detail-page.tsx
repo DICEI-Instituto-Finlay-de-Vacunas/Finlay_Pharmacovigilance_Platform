@@ -1,3 +1,5 @@
+import { NOT_REPORTED, yesNo } from '@/app/lib/labels';
+import { formatDate, formatDateTime } from '@/app/lib/cuba-time';
 import { useState, useEffect } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/components/ui/card";
@@ -67,7 +69,7 @@ interface DetailReport {
     visitedDoctor: boolean;
     wentToEmergencyRoom: boolean;
     permanentDisability: boolean;
-    isLifeThreatening: boolean;
+    wasHospitalized: boolean | null;
     resultedInDeath: boolean;
     deathDate: string | null;
     currentStatus: string;
@@ -102,7 +104,7 @@ export default function DetailPage({ reportId, onNavigate }: DetailPageProps) {
   useEffect(() => {
     const loadDetail = async () => {
       if (!reportId) {
-        setError("No report ID provided");
+        setError("Falta el reporte.");
         setLoading(false);
         return;
       }
@@ -200,25 +202,25 @@ REPORTE DETALLADO DE EVENTO ADVERSO
 
 NÚMERO DE NOTIFICACIÓN: ${detail.notificationNumber}
 ESTADO: ${detail.status}
-FECHA DE CREACIÓN: ${new Date(detail.createdAt).toLocaleString('es-ES')}
-FECHA DEL REPORTE: ${new Date(detail.reportDate).toLocaleString('es-ES')}
+FECHA DE CREACIÓN: ${(formatDateTime(detail.createdAt) || NOT_REPORTED)}
+FECHA DEL REPORTE: ${(formatDateTime(detail.reportDate) || NOT_REPORTED)}
 
 INFORMACIÓN DEL PACIENTE
 ========================
-Edad: ${detail.vaccinatedSubject.age} años
+Edad: ${detail.vaccinatedSubject.age == null ? NOT_REPORTED : `${detail.vaccinatedSubject.age == null ? NOT_REPORTED : `${detail.vaccinatedSubject.age} años`}`}
 Sexo: ${translateGender(detail.vaccinatedSubject.gender)}
-Embarazada: ${detail.vaccinatedSubject.isPregnant ? 'Sí' : 'No'}
-Provincia: ${detail.vaccinatedSubject.provinceName}
-Antecedentes Médicos: ${detail.vaccinatedSubject.medicalHistory || 'N/A'}
-Medicamentos Actuales: ${detail.vaccinatedSubject.currentMedications || 'N/A'}
-Alergias: ${detail.vaccinatedSubject.allergies || 'N/A'}
+Embarazada: ${yesNo(detail.vaccinatedSubject.isPregnant)}
+Provincia: ${detail.vaccinatedSubject.provinceName || NOT_REPORTED}
+Antecedentes Médicos: ${detail.vaccinatedSubject.medicalHistory || NOT_REPORTED}
+Medicamentos Actuales: ${detail.vaccinatedSubject.currentMedications || NOT_REPORTED}
+Alergias: ${detail.vaccinatedSubject.allergies || NOT_REPORTED}
 
 INFORMACIÓN DEL REPORTANTE
 ==========================
-Nombre: ${detail.reporter.fullName}
+Nombre: ${detail.reporter.fullName || NOT_REPORTED}
 Relación: ${detail.reporter.reporterRelationship}
-Teléfono: ${detail.reporter.phoneNumber}
-Email: ${detail.reporter.email}
+Teléfono: ${detail.reporter.phoneNumber || NOT_REPORTED}
+Email: ${detail.reporter.email || NOT_REPORTED}
 
 VACUNACIONES
 =============
@@ -228,7 +230,7 @@ Vacunación ${idx + 1}:
 - Lote: ${v.lotNumber}
 - Dosis: ${v.doseNumber}
 - Sitio: ${v.administrationSite}
-- Fecha: ${new Date(v.administrationDate).toLocaleString('es-ES')}
+- Fecha: ${(formatDateTime(v.administrationDate) || NOT_REPORTED)}
 - Centro: ${v.vaccinationCenterName}
 `).join('\n')}
 
@@ -236,19 +238,19 @@ EVENTOS ADVERSOS
 ================
 ${detail.adverseEvents.map((event, idx) => `
 Evento ${idx + 1}:
-- Fecha de Inicio: ${new Date(event.startDate).toLocaleString('es-ES')}
-- Síntoma: ${event.symptom || 'N/A'}
-- Intensidad: ${event.intensity || 'N/A'}
-- Severidad: ${event.severityLevel || 'N/A'}
-- Estado Actual: ${event.currentStatus || 'N/A'}
-- Visitó Doctor: ${event.visitedDoctor ? 'Sí' : 'No'}
-- Fue a Emergencias: ${event.wentToEmergencyRoom ? 'Sí' : 'No'}
-- Discapacidad Permanente: ${event.permanentDisability ? 'Sí' : 'No'}
-- Amenaza Vital: ${event.isLifeThreatening ? 'Sí' : 'No'}
-- Resultó en Muerte: ${event.resultedInDeath ? 'Sí' : 'No'}
-- Descripción: ${event.description || 'N/A'}
-- Código MedDRA: ${event.medDRACode || 'N/A'}
-- Clasificación RET: ${event.retClassification || 'N/A'}
+- Fecha de Inicio: ${(formatDateTime(event.startDate) || NOT_REPORTED)}
+- Síntoma: ${event.symptom || NOT_REPORTED}
+- Intensidad: ${event.intensity || NOT_REPORTED}
+- Severidad: ${event.severityLevel || NOT_REPORTED}
+- Estado Actual: ${event.currentStatus || NOT_REPORTED}
+- Visitó Doctor: ${yesNo(event.visitedDoctor)}
+- Fue a Emergencias: ${yesNo(event.wentToEmergencyRoom)}
+- Discapacidad Permanente: ${yesNo(event.permanentDisability)}
+- Ingresado: ${yesNo(event.wasHospitalized)}
+- Resultó en Muerte: ${yesNo(event.resultedInDeath)}
+- Descripción: ${event.description || NOT_REPORTED}
+- Código MedDRA: ${event.medDRACode || NOT_REPORTED}
+- Clasificación RET: ${event.retClassification || NOT_REPORTED}
 `).join('\n')}
 
 ASIGNACIONES DE REVISIÓN MÉDICA
@@ -259,8 +261,8 @@ Asignación ${idx + 1}:
 - Médico Revisor: ${assignment.medicalReviewerName}
 - Responsable de Sección: ${assignment.sectionResponsibleName}
 - Estado: ${translateReviewAssignmentStatus(assignment.status)}
-- Asignado en: ${new Date(assignment.assignedAt).toLocaleString('es-ES')}
-- Razón de Rechazo: ${assignment.rejectionReason || 'N/A'}
+- Asignado en: ${(formatDateTime(assignment.assignedAt) || NOT_REPORTED)}
+- Razón de Rechazo: ${assignment.rejectionReason || NOT_REPORTED}
 `).join('\n')
   : 'No hay asignaciones de revisión médica registradas'}
 
@@ -270,7 +272,7 @@ ${detail.medicalReview
   ? `
 - Causalidad: ${detail.medicalReview.causality}
 - Significancia Clínica: ${detail.medicalReview.clinicalSignificance}
-- Revisado en: ${new Date(detail.medicalReview.reviewedAt).toLocaleString('es-ES')}
+- Revisado en: ${(formatDateTime(detail.medicalReview.reviewedAt) || NOT_REPORTED)}
 `
   : 'No hay revisión médica registrada'}
 
@@ -343,7 +345,7 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
               <CardContent className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Edad</div>
-                  <div className="font-medium">{detail.vaccinatedSubject.age} años</div>
+                  <div className="font-medium">{detail.vaccinatedSubject.age == null ? NOT_REPORTED : `${detail.vaccinatedSubject.age} años`}</div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Sexo</div>
@@ -353,21 +355,21 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                   <div className="text-sm text-gray-600 mb-1">Provincia</div>
                   <div className="font-medium flex items-center gap-2">
                      <MapPin className="w-4 h-4 text-gray-400" />
-                     {detail.vaccinatedSubject.provinceName}
+                     {detail.vaccinatedSubject.provinceName || NOT_REPORTED}
                   </div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Municipio</div>
                   <div className="font-medium flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-gray-400" />
-                    {detail.vaccinatedSubject.municipalityName}
+                    {detail.vaccinatedSubject.municipalityName || NOT_REPORTED}
                   </div>
                 </div>
                 {/* <div className="col-span-2">
                   <div className="text-sm text-gray-600 mb-1">Provincia</div>
                   <div className="font-medium flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-gray-400" />
-                    {detail.vaccinatedSubject.provinceName}
+                    {detail.vaccinatedSubject.provinceName || NOT_REPORTED}
                   </div>
                 </div> */}
                 
@@ -375,29 +377,29 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                 {/* {detail.vaccinatedSubject.municipalityName && (
                   <div className="col-span-2">
                     <div className="text-sm text-gray-600 mb-1">Municipio</div>
-                    <div className="font-medium">{detail.vaccinatedSubject.municipalityName}</div>
+                    <div className="font-medium">{detail.vaccinatedSubject.municipalityName || NOT_REPORTED}</div>
                   </div>
                 )} */}
                 <div className="col-span-2">
                   <div className="text-sm text-gray-600 mb-1">Embarazada</div>
-                  <div className="font-medium">{detail.vaccinatedSubject.isPregnant ? 'Sí' : 'No'}</div>
+                  <div className="font-medium">{yesNo(detail.vaccinatedSubject.isPregnant)}</div>
                 </div>
                 <div className="col-span-2">
                   <div className="text-sm text-gray-600 mb-1">Antecedentes Médicos</div>
                   <div className="text-sm bg-gray-50 p-3 rounded-md">
-                    {detail.vaccinatedSubject.medicalHistory || 'N/A'}
+                    {detail.vaccinatedSubject.medicalHistory || NOT_REPORTED}
                   </div>
                 </div>
                 <div className="col-span-2">
                   <div className="text-sm text-gray-600 mb-1">Medicamentos Actuales</div>
                   <div className="text-sm bg-gray-50 p-3 rounded-md">
-                    {detail.vaccinatedSubject.currentMedications || 'N/A'}
+                    {detail.vaccinatedSubject.currentMedications || NOT_REPORTED}
                   </div>
                 </div>
                 <div className="col-span-2">
                   <div className="text-sm text-gray-600 mb-1">Alergias</div>
                   <div className="text-sm bg-gray-50 p-3 rounded-md">
-                    {detail.vaccinatedSubject.allergies || 'N/A'}
+                    {detail.vaccinatedSubject.allergies || NOT_REPORTED}
                   </div>
                 </div>
               </CardContent>
@@ -420,11 +422,11 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Vacuna</div>
-                          <div className="font-medium">{vaccination.vaccineName}</div>
+                          <div className="font-medium">{vaccination.vaccineName || NOT_REPORTED}</div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Lote</div>
-                          <div className="font-mono text-sm font-medium">{vaccination.lotNumber}</div>
+                          <div className="font-mono text-sm font-medium">{vaccination.lotNumber || NOT_REPORTED}</div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Dosis</div>
@@ -438,12 +440,12 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                           <div className="text-sm text-gray-600 mb-1">Fecha</div>
                           <div className="font-medium flex items-center gap-2">
                             <Calendar className="w-4 h-4 text-gray-400" />
-                            {new Date(vaccination.administrationDate).toLocaleDateString('es-ES')}
+                            {(formatDate(vaccination.administrationDate) || NOT_REPORTED)}
                           </div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Centro</div>
-                          <div className="font-medium text-sm">{vaccination.vaccinationCenterName}</div>
+                          <div className="font-medium text-sm">{vaccination.vaccinationCenterName || NOT_REPORTED}</div>
                         </div>
                       </div>
                     </div>
@@ -472,7 +474,7 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Fecha de Inicio</div>
                           <div className="font-medium">
-                            {new Date(event.startDate).toLocaleDateString('es-ES')}
+                            {(formatDate(event.startDate) || NOT_REPORTED)}
                           </div>
                         </div>
                         <div>
@@ -489,19 +491,19 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Visitó Doctor</div>
-                          <div className="font-medium">{event.visitedDoctor ? 'Sí' : 'No'}</div>
+                          <div className="font-medium">{yesNo(event.visitedDoctor)}</div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Fue a Emergencias</div>
-                          <div className="font-medium">{event.wentToEmergencyRoom ? 'Sí' : 'No'}</div>
+                          <div className="font-medium">{yesNo(event.wentToEmergencyRoom)}</div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Discapacidad Permanente</div>
-                          <div className="font-medium">{event.permanentDisability ? 'Sí' : 'No'}</div>
+                          <div className="font-medium">{yesNo(event.permanentDisability)}</div>
                         </div>
                         <div>
-                          <div className="text-sm text-gray-600 mb-1">Amenaza Vital</div>
-                          <div className="font-medium">{event.isLifeThreatening ? 'Sí' : 'No'}</div>
+                          <div className="text-sm text-gray-600 mb-1">Ingresado</div>
+                          <div className="font-medium">{yesNo(event.wasHospitalized)}</div>
                         </div>
                       </div>
                       <Separator className="my-4" />
@@ -509,12 +511,12 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Síntoma</div>
                           <div className="text-sm font-medium bg-blue-50 p-2 rounded border border-blue-100">
-                            {event.symptom || 'N/A'}
+                            {event.symptom || NOT_REPORTED}
                           </div>
                         </div>
                         <div>
                           <div className="text-sm text-gray-600 mb-1">Descripción</div>
-                          <div className="text-sm bg-white p-2 rounded border">{event.description || 'N/A'}</div>
+                          <div className="text-sm bg-white p-2 rounded border">{event.description || NOT_REPORTED}</div>
                         </div>
                         {event.medDRACode && (
                           <div>
@@ -557,13 +559,13 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                 <div>
                   <div className="text-gray-600 mb-1">Fecha de Creación</div>
                   <div className="font-medium">
-                    {new Date(detail.createdAt).toLocaleString('es-ES')}
+                    {(formatDateTime(detail.createdAt) || NOT_REPORTED)}
                   </div>
                 </div>
                 <div>
                   <div className="text-gray-600 mb-1">Fecha del Reporte</div>
                   <div className="font-medium">
-                    {new Date(detail.reportDate).toLocaleString('es-ES')}
+                    {(formatDateTime(detail.reportDate) || NOT_REPORTED)}
                   </div>
                 </div>
               </CardContent>
@@ -577,25 +579,19 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
               <CardContent className="space-y-3">
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Nombre</div>
-                  <div className="text-sm font-medium">{detail.reporter.fullName}</div>
+                  <div className="text-sm font-medium">{detail.reporter.fullName || NOT_REPORTED}</div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Relación</div>
                   <div className="text-sm font-medium">{translateReporterRelationship(detail.reporter.reporterRelationship)}</div>
                 </div>
-                {detail.reporter.gender && (
-                  <div>
-                    <div className="text-sm text-gray-600 mb-1">Sexo</div>
-                    <div className="text-sm font-medium">{translateGender(detail.reporter.gender)}</div>
-                  </div>
-                )}
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Teléfono</div>
-                  <div className="text-sm font-medium">{detail.reporter.phoneNumber}</div>
+                  <div className="text-sm font-medium">{detail.reporter.phoneNumber || NOT_REPORTED}</div>
                 </div>
                 <div>
                   <div className="text-sm text-gray-600 mb-1">Email</div>
-                  <div className="text-sm font-medium break-words">{detail.reporter.email}</div>
+                  <div className="text-sm font-medium break-words">{detail.reporter.email || NOT_REPORTED}</div>
                 </div>
               </CardContent>
             </Card>
@@ -615,7 +611,7 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                           <div><span className="text-gray-600">Médico:</span> {assignment.medicalReviewerName}</div>
                           <div><span className="text-gray-600">Responsable:</span> {assignment.sectionResponsibleName}</div>
                           <div><span className="text-gray-600">Estado:</span> <Badge className="text-xs mt-1">{translateReviewAssignmentStatus(assignment.status)}</Badge></div>
-                          <div><span className="text-gray-600">Asignado:</span> {new Date(assignment.assignedAt).toLocaleDateString('es-ES')}</div>
+                          <div><span className="text-gray-600">Asignado:</span> {(formatDate(assignment.assignedAt) || NOT_REPORTED)}</div>
                           {assignment.rejectionReason && (
                             <div><span className="text-gray-600">Rechazo:</span> {assignment.rejectionReason}</div>
                           )}
@@ -648,7 +644,7 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
                     <div>
                       <div className="text-gray-600 mb-1">Revisado en</div>
                       <div className="font-medium">
-                        {new Date(detail.medicalReview.reviewedAt).toLocaleString('es-ES')}
+                        {(formatDateTime(detail.medicalReview.reviewedAt) || NOT_REPORTED)}
                       </div>
                     </div>
                   </div>

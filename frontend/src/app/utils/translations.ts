@@ -15,7 +15,8 @@ export const enumTranslations = {
   // Severidad
   severity: {
     Serious:"Serio",
-    NonSerious: "No Serio"
+    NonSerious: "No Serio",
+    NotReported: "Sin evaluar"
   },
   
   // Estado del reporte
@@ -24,7 +25,7 @@ export const enumTranslations = {
     Submitted: "Enviado",
     Reopened: "Reabierto",
     Completed: "Completado",
-    Approved: "Aprobado", 
+    Approved: "Revisado y cerrado", 
     Rejected: "Rechazado",
     Closed: "Cerrado",
     Draft : "Borrador"
@@ -45,7 +46,7 @@ export const enumTranslations = {
     Male: "Masculino",
     Female: "Femenino",
     Other: "Otro",
-    Unknown: "Prefiere no decir"
+    Unknown: "No informado"
   },
   
   // Sitio de administración
@@ -55,7 +56,8 @@ export const enumTranslations = {
     LeftThigh: "Muslo Izquierdo",
     RightThigh: "Muslo Derecho",
     LeftGluteal: "Glúteo Izquierdo",
-    RightGluteal: "Glúteo Derecho"
+    RightGluteal: "Glúteo Derecho",
+    NotReported: "No informado"
   },
   
   // Estado del paciente (evento)
@@ -64,7 +66,7 @@ export const enumTranslations = {
     Recovering: "En Recuperación",
     NotRecovered: "No Recuperado",
     Serious: "Serio",
-    Unknown: "Desconocido",
+    Unknown: "No informado",
     RecoveredWithSequelae: "Recuperado con Secuelas",
     Fatal: "Fatal"
   },
@@ -74,7 +76,8 @@ export const enumTranslations = {
     Mild: "Leve",
     Moderate: "Moderado",
     Severe: "Severo",
-    LifeThreatening: "Potencialmente mortal"
+    LifeThreatening: "Potencialmente mortal",
+    NotReported: "No informado"
   },
   
   // Relación del reportante
@@ -83,6 +86,8 @@ export const enumTranslations = {
     Parent: "Padre/Madre",
     Guardian: "Tutor",
     HealthcareProfessional: "Profesional de la Salud",
+    Doctor: "Personal de salud",
+    NotReported: "No informado",
     Other: "Otro"
   },
   

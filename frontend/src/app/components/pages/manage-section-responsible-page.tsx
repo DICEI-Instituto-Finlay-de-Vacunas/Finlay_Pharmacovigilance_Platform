@@ -26,13 +26,10 @@ interface SectionResponsible {
   municipalityName: string;
 }
 
-interface ManageSectionResponsiblePageProps {
-  onNavigate: (page: string, reportId?: string, action?: string) => void;
-}
 
 
 
-export default function ManageSectionResponsiblePage(_: ManageSectionResponsiblePageProps) {
+export default function ManageSectionResponsiblePage() {
   const [sectionResponsibles, setSectionResponsibles] = useState<SectionResponsible[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);

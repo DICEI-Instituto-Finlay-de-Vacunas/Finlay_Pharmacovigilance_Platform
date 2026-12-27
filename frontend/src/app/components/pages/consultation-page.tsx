@@ -1,3 +1,5 @@
+import { NOT_REPORTED, yesNo } from '@/app/lib/labels';
+import { formatDate, formatDateTime } from '@/app/lib/cuba-time';
 import { useState, useEffect } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Label } from "@/app/components/ui/label";
@@ -302,8 +304,8 @@ export default function ConsultationPage({ onNavigate }: ConsultationPageProps) 
                           </button>
                         </TableCell>
                         <TableCell className="text-sm">
-                          <div className="font-medium">{report.vaccinatedSubject.age} años, {translateGender(report.vaccinatedSubject.gender)}</div>
-                          <div className="text-xs text-gray-500">{report.vaccinatedSubject.provinceName}</div>
+                          <div className="font-medium">{report.vaccinatedSubject.age == null ? NOT_REPORTED : `${report.vaccinatedSubject.age} años`}, {translateGender(report.vaccinatedSubject.gender)}</div>
+                          <div className="text-xs text-gray-500">{report.vaccinatedSubject.provinceName || NOT_REPORTED}</div>
                         </TableCell>
                         <TableCell>
                           <div className="text-sm">

@@ -212,6 +212,7 @@ for (const [user, paths] of Object.entries(PAGES))
   test(`las pantallas de ${user} se abren sin fallos y caben en el móvil`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.text().includes('Content Security Policy')) errors.push(m.text()); });
     page.on('response', (r) => { if (r.status() >= 400 && r.url().includes('/api/')) errors.push(`${r.status()} ${r.url()}`); });
     await signIn(page, user);
     for (const path of paths) {

@@ -30,6 +30,8 @@ export interface OutboxItem {
   sentAt?: number;
   attempts: number;
   nextAt: number;
+  /** The server asked to wait until nextAt: it is respected even if the connection comes back. */
+  busy?: boolean;
   code?: string;
   error?: string;
   status?: number;
@@ -44,6 +46,8 @@ const PATHS: Record<OutboxKind, { path: string; auth: boolean }> = {
 
 /** Seconds before each new attempt; the last one repeats. */
 export const WAITS = [5, 15, 60, 300, 900, 1800];
+/** A wrong answer of a proxy must not leave a report waiting for days. */
+const LONGEST_WAIT = 3600;
 const KEEP_SENT = 30 * 24 * 60 * 60 * 1000;
 
 interface Snapshot {
@@ -114,8 +118,9 @@ const attempt = async (item: OutboxItem): Promise<boolean> => {
       await save({ ...item, state: 'rejected', error: error.message, status: error.status });
       return true;
     }
-    const wait = error instanceof Unreachable && error.retryAfterSeconds ? error.retryAfterSeconds : WAITS[Math.min(item.attempts, WAITS.length - 1)];
-    await save({ ...item, attempts: item.attempts + 1, nextAt: Date.now() + wait * 1000 });
+    const asked = error instanceof Unreachable ? error.retryAfterSeconds : undefined;
+    const wait = asked ? Math.min(asked, LONGEST_WAIT) : WAITS[Math.min(item.attempts, WAITS.length - 1)];
+    await save({ ...item, attempts: item.attempts + 1, nextAt: Date.now() + wait * 1000, busy: !!asked });
     return false;
   } finally {
     publish({ sending: null });
@@ -125,8 +130,13 @@ const attempt = async (item: OutboxItem): Promise<boolean> => {
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> | null = null;
 
+/** Until when the server asked to wait. It asked this phone, not one report: nothing else is sent meanwhile. */
+export const busyUntil = (items = snapshot.items): number =>
+  Math.max(0, ...items.filter((i) => i.state === 'pending' && i.busy && i.nextAt > Date.now()).map((i) => i.nextAt));
+
 const sendAll = async (now: boolean) => {
   await reload();
+  if (busyUntil()) return;
   for (const { id } of snapshot.items) {
     const item = snapshot.items.find((i) => i.id === id); // it may have changed while sending another
     if (item?.state !== 'pending' || (!now && item.nextAt > Date.now())) continue;
@@ -141,11 +151,11 @@ const sendAll = async (now: boolean) => {
 
 const schedule = () => {
   clearTimeout(timer);
-  const next = Math.min(...snapshot.items.filter((i) => i.state === 'pending').map((i) => i.nextAt));
+  const next = busyUntil() || Math.min(...snapshot.items.filter((i) => i.state === 'pending').map((i) => i.nextAt));
   if (Number.isFinite(next)) timer = setTimeout(() => void flush(), Math.max(1000, next - Date.now()));
 };
 
-/** Sends what is pending. With `now`, without waiting for the next turn ("Enviar ahora"). */
+/** Sends what is pending. With `now`, without waiting for the next turn ("Enviar ahora"), unless the server asked to wait. */
 export const flush = (now = false): Promise<void> => {
   if (running) return now ? running.then(() => flush(true)) : running;
   return (running = (async () => {

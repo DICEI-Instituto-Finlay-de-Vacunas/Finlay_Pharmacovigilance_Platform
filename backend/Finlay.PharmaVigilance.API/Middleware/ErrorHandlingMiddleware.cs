@@ -42,6 +42,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
             DbUpdateException { InnerException: MySqlException { Number: 1406 } } => (StatusCodes.Status400BadRequest, "ValidationError"),
             // "Cannot delete a parent row": it is used by other data.
             DbUpdateException { InnerException: MySqlException { Number: 1451 } } => (StatusCodes.Status409Conflict, "Conflict"),
+            DbUpdateException { InnerException: MySqlException { Number: 1062 } } => (StatusCodes.Status409Conflict, "AlreadyExists"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
             ArgumentException when ours => (StatusCodes.Status400BadRequest, "ValidationError"),
             InvalidOperationException when ours => (StatusCodes.Status400BadRequest, "OperationError"),
@@ -54,6 +55,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => "Lo que envía es demasiado grande.",
             BadHttpRequestException => "El servidor no entendió la petición.",
+            DbUpdateException when type == "AlreadyExists" => "Ese dato ya existe.",
             DbUpdateException when status == 409 => "Hay otros datos que lo usan y no se puede borrar.",
             DbUpdateException when status == 400 => "Hay un texto demasiado largo.",
             _ when status < 500 => exception.Message,

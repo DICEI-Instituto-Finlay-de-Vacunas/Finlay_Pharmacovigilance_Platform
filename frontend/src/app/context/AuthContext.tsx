@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { askForSession, onSessionEnd, rememberedUser, signIn, signOut, type User } from '../services/session';
+import { askForSession, finishSignOut, onSessionEnd, rememberedUser, signIn, signOut, type User } from '../services/session';
 import { getAccessToken } from '../services/token-manager';
 import { clearStaffData } from '../offline/device-data';
 import { flush } from '../offline/outbox';
@@ -25,7 +25,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isOffline, setOffline] = useState(false);
 
   const confirm = useCallback(async () => {
-    if (!rememberedUser()) return;
+    if (!rememberedUser()) return finishSignOut();
     try {
       setUser(await askForSession());
       setOffline(false);

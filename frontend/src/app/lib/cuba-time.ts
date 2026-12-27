@@ -31,8 +31,10 @@ export const dayBefore = (days: number, now = new Date()): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+export const formatTime = (ms: number): string => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
+
 /** A moment of this device, for messages such as "Datos de las 17:43". */
 export const formatMoment = (ms: number): string => {
   const d = new Date(ms);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${formatTime(ms)}`;
 };

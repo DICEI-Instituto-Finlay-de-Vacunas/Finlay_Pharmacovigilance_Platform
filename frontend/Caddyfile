@@ -1,10 +1,32 @@
+{
+	# If the API is down, the error would be logged with the whole address, and there may be a name
+	# in what was being searched for.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
 # SITE_ADDRESS: ":80" for local use, or the real domain (then HTTPS is on).
 # TLS_DIRECTIVE: "tls /certs/cert.pem /certs/key.pem" when the institution provides the certificate.
 {$SITE_ADDRESS::80} {
 	{$TLS_DIRECTIVE}
 	encode zstd gzip
 
+	# More than any form needs. The API has the same limit.
+	request_body {
+		max_size 256KB
+	}
+
 	header {
+		# Browsers only heed it over HTTPS. A month, so that a problem with the certificate has a way out.
+		Strict-Transport-Security max-age=2592000
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY

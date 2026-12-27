@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import path from 'path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -22,11 +22,34 @@ const preloadForm = (): Plugin => ({
   },
 });
 
-export default defineConfig(({ command }) => ({
+/**
+ * What this page may load and where it may send data. If somebody managed to put code in it, it
+ * could neither run nor take the data elsewhere. It goes in the page, so it works on any server.
+ */
+const contentPolicy = (apiUrl: string): Plugin => ({
+  name: 'content-policy',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler() {
+      const api = /^https?:/.test(apiUrl) ? new URL(apiUrl).origin : '';
+      const map = 'https://demotiles.maplibre.org'; // only in the panel of the administrator
+      const policy = [
+        "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
+        "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'self'",
+        `connect-src 'self' ${api} https://*.frcapi.com ${map}`, 'frame-src https://*.frcapi.com',
+      ].join('; ').replace(/ +/g, ' ');
+      return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' as const }];
+    },
+  },
+});
+
+export default defineConfig(({ command, mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
     preloadForm(),
+    contentPolicy(loadEnv(mode, __dirname).VITE_API_BASE_URL ?? ''),
     VitePWA({
       // A new version waits for the person to accept it.
       registerType: 'prompt',

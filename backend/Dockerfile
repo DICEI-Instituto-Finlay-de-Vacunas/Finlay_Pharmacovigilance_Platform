@@ -18,4 +18,6 @@ COPY --from=build /app/publish .
 # The API binds to $PORT (injected by the hosting platform) and defaults to 5137.
 ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 5137
+# Without administrator rights inside the container.
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Finlay.PharmaVigilance.API.dll"]

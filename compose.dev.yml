@@ -5,6 +5,8 @@ name: finlay-dev
 services:
   mysql:
     image: mysql:8.4
+    # Lets the API lock the trail with triggers.
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       MYSQL_ROOT_PASSWORD: ficticia
       MYSQL_DATABASE: finlay_dev
@@ -30,6 +32,10 @@ services:
       Abuse__AllReportsPerHour: "100000"
       Abuse__LoginsPerQuarter: "100000"
       Abuse__LookupsPerQuarter: "100000"
+      Abuse__LinksPerHour: "100000"
+      Limits__PerUserPerMinute: "100000"
+      Limits__PerAddressPerMinute: "100000"
+      Limits__AccountsPerAddressPerMinute: "100000"
       Frontend__BaseUrl: http://localhost:8080
       Demo__Seed: "true"
       Demo__Password: Ficticia-2027!

@@ -17,7 +17,9 @@ export class Rejected extends Error {
 /** No connection, server off or too busy: worth trying again. */
 export class Unreachable extends Error {
   constructor(readonly retryAfterSeconds?: number) {
-    super('No hay conexión con el servidor.');
+    super(retryAfterSeconds
+      ? `Hay demasiadas solicitudes. Espere ${Math.ceil(retryAfterSeconds / 60) === 1 ? 'un minuto' : `${Math.ceil(retryAfterSeconds / 60)} minutos`} y vuelva a intentarlo.`
+      : 'No hay conexión con el servidor.');
   }
 }
 

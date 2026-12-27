@@ -112,11 +112,14 @@ const ActivateAccountPageComponent = ({ onNavigate }: ActivateAccountPageProps) 
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                aria-describedby="password-hint"
+                minLength={10}
+                maxLength={128}
                 value={password}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                 required
               />
+              <p id="password-hint" className="text-sm text-slate-700">Diez letras o más, con alguna mayúscula, un número y un signo.</p>
             </div>
 
             <div className="space-y-2">

@@ -250,6 +250,7 @@ public class ProtectionTests(ApiFixture api)
     [InlineData("""{"reporter":{"phoneNumber":"50000000"},"vaccinatedSubject":{"gender":99}}""")]
     [InlineData("""{"reporter":{"phoneNumber":"50000000"},"vaccinatedSubject":null}""")]
     [InlineData("""{"reporter":{"phoneNumber":"<script>"}}""")]
+    [InlineData("""{"reporter":{"phoneNumber":"50000000"},"vaccinations":[{"id":"11111111-1111-1111-1111-111111111111"},{"id":"11111111-1111-1111-1111-111111111111"}]}""")]
     [InlineData("""{"reporter":""")]
     [InlineData("[]")]
     [InlineData("")]

@@ -55,6 +55,9 @@ export const doctorService = {
   /** Link for a reviewer who did not get the email; only while the account is not active. */
   getActivationLink: async (id: string): Promise<string> => (await api.post(`/MedicalReviewer/${id}/activation-link`)).data.link,
 
+  /** For a reviewer who forgot the password. It leaves a trace and the reviewer is told. */
+  getRecoveryLink: async (id: string): Promise<string> => (await api.post(`/MedicalReviewer/${id}/recovery-link`)).data.link,
+
   registerMedicalReviewer: async (data: DoctorRegistrationData): Promise<DoctorRegistrationResponse> => {
     const res = await api.post('/MedicalReviewer/register', data);
     return res.data;

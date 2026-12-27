@@ -15,6 +15,8 @@ ENV VITE_API_BASE_URL=/api \
 RUN npm run build
 
 FROM caddy:2-alpine
+# Security fixes that came out after the image.
+RUN apk upgrade --no-cache
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=builder /app/dist /srv
 EXPOSE 80 443

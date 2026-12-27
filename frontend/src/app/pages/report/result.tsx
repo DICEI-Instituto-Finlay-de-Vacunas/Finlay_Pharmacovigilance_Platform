@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Choices, Notice, Page, TextArea, TextField } from '../../ui/kit';
-import { enqueue, flush, useOutbox } from '../../offline/outbox';
+import { BusyNotice, Button, Choices, Notice, Page, TextArea, TextField } from '../../ui/kit';
+import { busyUntil, enqueue, flush, useOutbox } from '../../offline/outbox';
 import { deleteDraft } from '../../offline/drafts';
 import { hasWarning, type Mode, type ReportDraft } from './model';
 
@@ -32,10 +32,14 @@ export function ReportResult({ draft, draftId, mode, onCorrect, onAnother }: {
           {state === 'pending' && (
             <>
               <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold text-[#0A4B8F] outline-none">Guardado</h1>
-              <Notice tone="warning" title="Pendiente de enviar">
-                <p>Se enviará cuando haya conexión. Abra esta página cuando la tenga.</p>
-              </Notice>
-              <Button className="w-full" onClick={() => void flush(true)}>Enviar ahora</Button>
+              {busyUntil(items) ? <BusyNotice until={busyUntil(items)} /> : (
+                <>
+                  <Notice tone="warning" title="Pendiente de enviar">
+                    <p>Se enviará cuando haya conexión. Abra esta página cuando la tenga.</p>
+                  </Notice>
+                  <Button className="w-full" onClick={() => void flush(true)}>Enviar ahora</Button>
+                </>
+              )}
             </>
           )}
           {state === 'sent' && (

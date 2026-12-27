@@ -1,4 +1,6 @@
 import { BASE_URL, Rejected, Unreachable, request } from './http';
+import { get, put, remove } from '../offline/db';
+import { clearCopiesOfOthers } from '../offline/device-data';
 import { clearAccessToken, getAccessToken, setAccessToken } from './token-manager';
 
 export interface User {
@@ -110,11 +112,25 @@ export const signIn = async (email: string, password: string, token?: string | n
   });
   const user = accept(data.accessToken);
   if (!user) throw new Rejected('No se pudo iniciar la sesión.', 500);
+  await remove('cache', PENDING);
+  await clearCopiesOfOthers(user.id);
   return user;
 };
 
+// Without a connection the session stays open on the server, and its cookie in this browser. On a
+// shared computer that is a risk, so it is noted down and closed as soon as there is a connection.
+const PENDING = 'public:salida-pendiente';
+
 export const signOut = async () => {
   forgetUser();
-  // keepalive: it is sent even if the page closes; if there is no connection, the server session expires by itself.
-  await fetch(`${BASE_URL}/Authentication/logout`, { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
+  await put('cache', PENDING, { value: true, savedAt: Date.now() });
+  await finishSignOut();
+};
+
+/** Closes on the server a session that was left without a connection. */
+export const finishSignOut = async () => {
+  if (rememberedUser() || !(await get('cache', PENDING))) return;
+  // keepalive: it is sent even if the page closes.
+  const answer = await fetch(`${BASE_URL}/Authentication/logout`, { method: 'POST', credentials: 'include', keepalive: true }).catch(() => null);
+  if (answer?.ok) await remove('cache', PENDING);
 };

@@ -16,6 +16,7 @@ import {
   Loader2
 } from "lucide-react";
 import { api } from "@/app/services/api";
+import { ReportTrail } from "@/app/components/report-trail";
 import { 
   translateGender,
   translateAdministrationSite,
@@ -665,6 +666,7 @@ SEVERIDAD GENERAL: ${detail.globalSeverityLevel}
             </Card> */}
           </div>
         </div>
+        {reportId && <ReportTrail reportId={reportId} />}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Notice, Page, TextField } from '../ui/kit';
-import { discard, flush, useOutbox, type OutboxItem } from '../offline/outbox';
+import { BusyNotice, Button, Notice, Page, TextField } from '../ui/kit';
+import { busyUntil, discard, flush, useOutbox, type OutboxItem } from '../offline/outbox';
 import { clearFamilyData } from '../offline/device-data';
 import { saveDraft } from '../offline/drafts';
 import { formatDateTime, formatMoment } from '../lib/cuba-time';
@@ -35,6 +35,7 @@ export default function MyReportsPage() {
   const navigate = useNavigate();
   const mine = items.filter((i) => !i.owner && i.kind === 'report').reverse();
   const waiting = items.some((i) => !i.owner && i.state === 'pending');
+  const busyServer = busyUntil(items);
   const [code, setCode] = useState('');
   const [result, setResult] = useState<PublicStatus | null>(null);
   const [error, setError] = useState('');
@@ -95,7 +96,7 @@ export default function MyReportsPage() {
               </li>
             ))}
           </ul>
-          {waiting && <Button className="w-full" onClick={() => void flush(true)}>Enviar ahora</Button>}
+          {waiting && (busyServer ? <BusyNotice until={busyServer} /> : <Button className="w-full" onClick={() => void flush(true)}>Enviar ahora</Button>)}
         </section>
 
         <section className="space-y-3 border-t-2 pt-6">

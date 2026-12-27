@@ -13,6 +13,7 @@ import HomePage from '@/app/pages/home';
 const ReportPage = lazy(() => import('@/app/pages/report/report-page'));
 const MyReportsPage = lazy(() => import('@/app/pages/my-reports'));
 const PaperSheetPage = lazy(() => import('@/app/pages/paper-sheet'));
+const NewPasswordPage = lazy(() => import('@/app/pages/new-password'));
 const LoginPage = lazy(() => import('@/app/pages/login'));
 const ReviewerListPage = lazy(() => import('@/app/pages/staff/reviewer-list'));
 const ReviewPage = lazy(() => import('@/app/pages/staff/review'));
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="track-report" element={<MyReportsPage />} />
             <Route path="information" element={<InformationPage />} />
             <Route path="login" element={<LoginPage />} />
+            <Route path="nueva-clave" element={<NewPasswordPage />} />
             <Route path="activate-account" element={<Activate />} />
 
             <Route path="assigned-reports" element={only('MedicalReviewer', <ReviewerListPage />)} />

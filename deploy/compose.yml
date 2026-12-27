@@ -5,6 +5,7 @@ name: farmacovigilancia
 x-comun: &comun
   # Tras un apagón, Docker los levanta solos en cuanto arranca la máquina.
   restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
   logging:
     driver: json-file
     options: { max-size: "20m", max-file: "5" }
@@ -13,8 +14,9 @@ services:
   mysql:
     <<: *comun
     image: mysql:8.4
-    # Cada operación confirmada queda escrita en el disco antes de responder.
-    command: ["--innodb-flush-log-at-trx-commit=1", "--sync-binlog=1", "--innodb-buffer-pool-size=${MYSQL_MEMORIA:-512M}", "--binlog-expire-logs-seconds=604800"]
+    # Cada operación confirmada queda escrita en el disco antes de responder. La última opción deja que
+    # la API ponga en la base el candado del rastro.
+    command: ["--innodb-flush-log-at-trx-commit=1", "--sync-binlog=1", "--innodb-buffer-pool-size=${MYSQL_MEMORIA:-512M}", "--binlog-expire-logs-seconds=604800", "--log-bin-trust-function-creators=1"]
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta en deploy/.env}
       MYSQL_DATABASE: farmacovigilancia
@@ -29,6 +31,10 @@ services:
 
   api:
     <<: *comun
+    # No escribe nada en su propio disco: lo que se guarda va a la base.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     build: ../backend
     image: farmacovigilancia-api:${VERSION:-local}
     depends_on:
@@ -49,12 +55,15 @@ services:
       Email__Smtp__User: ${SMTP_USER:-}
       Email__Smtp__Password: ${SMTP_PASSWORD:-}
       Email__Smtp__From: ${SMTP_FROM:-}
+      Email__Smtp__Security: ${SMTP_SEGURIDAD:-StartTls}
       FriendlyCaptcha__SiteKey: ${CAPTCHA_SITE_KEY:-}
       FriendlyCaptcha__ApiKey: ${CAPTCHA_API_KEY:-}
       Demo__Seed: ${DATOS_INVENTADOS:-false}
       Demo__Password: ${DATOS_INVENTADOS_CLAVE:-}
-      Abuse__ReportsPerHour: ${LIMITE_REPORTES_HORA:-30}
-      Abuse__AllReportsPerHour: ${LIMITE_REPORTES_HORA_TOTAL:-600}
+      # Valores y razones: docs/seguridad/limites.md
+      Abuse__ReportsPerHour: ${LIMITE_REPORTES_HORA:-120}
+      Abuse__AllReportsPerHour: ${LIMITE_REPORTES_HORA_TOTAL:-1200}
+      Limits__PerAddressPerMinute: ${LIMITE_PETICIONES_MINUTO:-1200}
       CUBA_TIME_ZONE: ${CUBA_TIME_ZONE:-}
       DOTNET_gcServer: "0"
     healthcheck:

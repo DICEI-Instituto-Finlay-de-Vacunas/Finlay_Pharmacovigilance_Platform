@@ -63,6 +63,10 @@ public class ReportCommandService(
         if (string.IsNullOrWhiteSpace(dto.Reporter?.PhoneNumber) && string.IsNullOrWhiteSpace(dto.Reporter?.Email))
             throw new ArgumentException("Falta un teléfono o un correo para poder contactar.");
 
+        var ids = dto.Vaccinations.OfType<VaccinationDto>().Select(v => v.Id).Concat(dto.AdverseEvents.OfType<AdverseEventDto>().Select(e => e.Id)).OfType<Guid>().ToList();
+        if (ids.Distinct().Count() != ids.Count)
+            throw new ArgumentException("Hay una vacuna o un síntoma repetido. Vuelva a escribirlo.");
+
         for (var attempt = 1; ; attempt++)
         {
             var report = await BuildAsync(dto, idempotencyKey);

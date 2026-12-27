@@ -7,7 +7,10 @@ using MimeKit;
 
 namespace Finlay.PharmaVigilance.Infrastructure.Email;
 
-/// <summary>Mail server of the institution: Email__Smtp__Host, Port, User, Password, From.</summary>
+/// <summary>
+/// Mail server of the institution: Email__Smtp__Host, Port, User, Password, From. The links to the
+/// accounts travel in these messages, so without encryption nothing is sent unless Security=None.
+/// </summary>
 public class SmtpEmailService(IConfiguration configuration) : IEmailService
 {
     private readonly IConfigurationSection _smtp = configuration.GetSection("Email:Smtp");
@@ -21,7 +24,7 @@ public class SmtpEmailService(IConfiguration configuration) : IEmailService
         message.To.Add(MailboxAddress.Parse(to));
 
         using var client = new SmtpClient { Timeout = 20_000 };
-        await client.ConnectAsync(_smtp["Host"], _smtp.GetValue("Port", 587), SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
+        await client.ConnectAsync(_smtp["Host"], _smtp.GetValue("Port", 587), _smtp.GetValue("Security", SecureSocketOptions.StartTls), cancellationToken);
         if (!string.IsNullOrWhiteSpace(_smtp["User"]))
             await client.AuthenticateAsync(_smtp["User"], _smtp["Password"], cancellationToken);
         await client.SendAsync(message, cancellationToken);

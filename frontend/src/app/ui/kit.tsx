@@ -1,4 +1,5 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { formatTime } from '../lib/cuba-time';
 
 // Small set of native controls for the pages that must load fast on a modest phone. Native means
 // that the keyboard and the screen reader already work.
@@ -101,6 +102,13 @@ export function Notice({ tone = 'info', title, children, ...rest }: { tone?: 'in
     </div>
   );
 }
+
+/** The server is overloaded and asked this phone to wait. */
+export const BusyNotice = ({ until }: { until: number }) => (
+  <Notice tone="warning" title="Hay mucha gente enviando a la vez">
+    <p>Su reporte está guardado y no se pierde. Se enviará solo después de las {formatTime(until)}, con esta página abierta o cuando la vuelva a abrir.</p>
+  </Notice>
+);
 
 export const Page = ({ children, wide }: { children: ReactNode; wide?: boolean }) => (
   <div className={`mx-auto w-full px-4 py-6 ${wide ? 'max-w-5xl' : 'max-w-xl'}`}>{children}</div>

@@ -14,7 +14,7 @@ vi.stubGlobal('fetch', (url: string, init: RequestInit) => answer(url, init));
 const json = (status: number, body: unknown, headers = {}) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 const created = () => json(201, { data: { notificationNumber: 'ABC-234' } });
 
-const { discard, enqueue, flush } = await import('./outbox');
+const { busyUntil, discard, enqueue, flush } = await import('./outbox');
 const db = await import('./db');
 const { deleteDraft, loadDraft, saveDraft } = await import('./drafts');
 const item = async (id: string) => db.get<any>('outbox', id);
@@ -62,6 +62,32 @@ describe('bandeja de salida', () => {
     answer.mockResolvedValue(json(429, {}, { 'Retry-After': '600' }));
     await flush(true);
     expect((await item('b')).nextAt - Date.now()).toBeGreaterThan(590_000);
+  });
+
+  it('cuando el servidor pide esperar, nada lo apura: ni otro reporte, ni la conexión que vuelve', async () => {
+    answer.mockResolvedValueOnce(json(429, {}, { 'Retry-After': '600' })).mockImplementation(async () => created());
+    await enqueue({ id: 'g', kind: 'report', label: 'Reporte', body: {} });
+    await until(async () => (await item('g')).attempts === 1);
+    await enqueue({ id: 'h', kind: 'report', label: 'Reporte', body: {} });
+    await flush(true);
+    await flush(true);
+    expect(answer).toHaveBeenCalledTimes(1);
+    expect(busyUntil()).toBeGreaterThan(Date.now() + 590_000);
+
+    // Cuando pasa el tiempo, salen los dos solos y con su misma clave.
+    vi.setSystemTime(Date.now() + 601_000);
+    await flush();
+    vi.useRealTimers();
+    expect((await item('g')).state).toBe('sent');
+    expect((await item('h')).state).toBe('sent');
+    expect(answer.mock.calls.map(([, init]) => init.headers['Idempotency-Key'])).toEqual(['g', 'g', 'h']);
+  });
+
+  it('no se cree una espera absurda', async () => {
+    answer.mockResolvedValue(json(503, {}, { 'Retry-After': '99999999' }));
+    await enqueue({ id: 'i', kind: 'report', label: 'Reporte', body: {} });
+    await until(async () => (await item('i')).attempts === 1);
+    expect((await item('i')).nextAt - Date.now()).toBeLessThanOrEqual(3_600_000);
   });
 
   it('distingue un rechazo, que se explica, de una página que no es la nuestra', async () => {

@@ -14,6 +14,7 @@ import {
   getProvinceNameById,
   getMunicipalityNameById,
 } from "@/app/data/municipalities";
+import { HandedLink } from '@/app/components/handed-link';
 import { api } from "@/app/services/api";
 import { translateBackendErrorMessage } from '@/app/utils/backend-error-translator';
 
@@ -198,7 +199,7 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
         break;
       case 'password':
         if (value && !validatePassword(value)) {
-          errors.password = "Debe tener al menos 8 caracteres, mayúscula, minúscula, número y carácter especial.";
+          errors.password = "Diez letras o más, con mayúscula, minúscula, número y signo.";
         } else {
           delete errors.password;
         }
@@ -222,7 +223,7 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
     const hasUppercase = /[A-Z]/.test(password);
     const hasDigit = /\d/.test(password);
     const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
-    const isLongEnough = password.length >= 8;
+    const isLongEnough = password.length >= 10;
     
     return hasLowercase && hasUppercase && hasDigit && hasSpecialChar && isLongEnough;
   };
@@ -247,7 +248,7 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
     const errors: Record<string, string> = {};
     if (!validateUserName(formData.userName)) errors.userName = "Debe empezar con una letra y no contener espacios.";
     if (!validateEmail(formData.email)) errors.email = "Email inválido.";
-    if (!validatePassword(formData.password)) errors.password = "La contraseña debe contener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.";
+    if (!validatePassword(formData.password)) errors.password = "La contraseña necesita diez letras o más, con mayúscula, minúscula, número y signo.";
     if (!validatePhoneNumber(formData.phoneNumber)) errors.phoneNumber = "Teléfono inválido. Solo se permiten dígitos sin espacios.";
 
     if (Object.keys(errors).length > 0) {
@@ -534,7 +535,7 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
                   />
                   {fieldErrors.password && <p className="text-red-500 text-sm mt-1">{fieldErrors.password}</p>}
                   {!fieldErrors.password && <p className="text-xs text-gray-500 mt-1">
-                    Mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial
+                    Diez letras o más, con mayúscula, minúscula, número y signo. Después puede poner la suya con «Olvidé mi contraseña»
                   </p>}
                 </div>
                 <div>
@@ -700,6 +701,11 @@ const loadSectionResponsibles = async (url?: string, provinceNameOverride?: stri
                             <span className="font-medium">Municipio:</span>{" "}
                             {responsible.municipalityName}
                           </div>
+                        </div>
+                        <div className="mt-4">
+                          <HandedLink label="Dar un enlace para otra contraseña" get={async () => (await api.post(`/SectionResponsible/${responsible.id}/recovery-link`)).data.link}>
+                            Si la olvidó y no le llega el correo. Se le avisa y queda anotado.
+                          </HandedLink>
                         </div>
                       </div>
                       {/* <div className="flex gap-2 ml-4">

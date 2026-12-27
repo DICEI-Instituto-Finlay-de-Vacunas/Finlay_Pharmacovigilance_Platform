@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getCaptchaToken } from '../services/captcha';
 import { Unreachable } from '../services/http';
@@ -25,10 +25,7 @@ export default function LoginPage() {
     } catch (err) {
       const message = (err as Error).message;
       setError(
-        err instanceof Unreachable ? 'No hay conexión con el servidor. Pruebe otra vez en un momento.'
-          : message.includes('invalid credentials') ? 'El correo o la contraseña no son correctos.'
-          : message.includes('not been activated') ? 'Todavía no ha activado su cuenta. Use el enlace que le enviaron o pídaselo a su jefe municipal.'
-          : message,
+        err instanceof Unreachable && !err.retryAfterSeconds ? 'No hay conexión con el servidor. Pruebe otra vez en un momento.' : message,
       );
       setBusy(false);
     }
@@ -44,6 +41,7 @@ export default function LoginPage() {
         <TextField label="Contraseña" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <div id="captcha" />
         <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</Button>
+        <Link to="/nueva-clave" className="inline-flex min-h-12 items-center text-lg text-[#0A4B8F] underline">Olvidé mi contraseña</Link>
       </form>
     </Page>
   );

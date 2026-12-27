@@ -6,29 +6,13 @@ import { Label } from "@/app/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
 import { Plus, Users, ChevronDown, Loader2, CheckCircle, AlertTriangle, Search } from "lucide-react";
 import { toast } from "sonner";
+import { HandedLink } from "@/app/components/handed-link";
 import { doctorService, type DoctorRegistrationData, type MedicalReviewer } from "@/app/services/doctor.service";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 
 
 
 
-
-/** The email may not arrive: the municipal head can hand over the link in another way. */
-function ActivationLink({ id }: { id: string }) {
-  const [link, setLink] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <div className="mb-4 space-y-2 rounded-lg border-2 border-amber-600 bg-amber-50 p-3">
-      <p>Todavía no ha activado su cuenta. Si no le llegó el correo, dele este enlace en persona o por teléfono. Vale 24 horas.</p>
-      {link ? (
-        <input readOnly aria-label="Enlace para activar la cuenta" value={link} onFocus={(e) => e.target.select()} className="w-full rounded border-2 border-slate-500 bg-white p-2" />
-      ) : (
-        <Button variant="outline" onClick={() => doctorService.getActivationLink(id).then(setLink).catch((e: Error) => setError(e.message))}>Ver el enlace</Button>
-      )}
-      {error && <p role="alert" className="font-semibold text-red-700">{error}</p>}
-    </div>
-  );
-}
 
 export default function ManageDoctorsPage() {
   const [medicalReviewers, setMedicalReviewers] = useState<MedicalReviewer[]>([]);
@@ -685,7 +669,15 @@ export default function ManageDoctorsPage() {
                         {/* Expanded View */}
                         {isExpanded && (
                           <div className="mt-4 pt-4 border-t border-gray-200 space-y-3">
-                            {!reviewer.isActive && <ActivationLink id={reviewer.id} />}
+                            {reviewer.isActive ? (
+                              <HandedLink label="Dar un enlace para otra contraseña" get={() => doctorService.getRecoveryLink(reviewer.id)}>
+                                Solo si le dijo que la olvidó y no le llega el correo. Con el enlace se puede entrar en su lugar, así que se le avisa y queda anotado.
+                              </HandedLink>
+                            ) : (
+                              <HandedLink pending label="Ver el enlace" get={() => doctorService.getActivationLink(reviewer.id)}>
+                                Todavía no ha activado su cuenta. Si no le llegó el correo, dele este enlace en persona o por teléfono. Vale 24 horas.
+                              </HandedLink>
+                            )}
                             <div className="grid gap-4 lg:grid-cols-[220px_1fr] items-center">
                               <div className="h-40 w-full rounded-lg bg-slate-50 border border-slate-200 p-3">
                                 <ResponsiveContainer width="100%" height="100%">

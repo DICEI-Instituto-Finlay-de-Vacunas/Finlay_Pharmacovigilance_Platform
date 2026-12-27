@@ -1,38 +1,42 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Finlay.PharmaVigilance.Infrastructure.Initializer;
 
-/// <summary>
-/// Responsible for initializing the database by applying migrations automatically.
-/// </summary>
+/// <summary>Applies the pending migrations when the application starts.</summary>
 public static class DatabaseInitializer
 {
-    /// <summary>
-    /// Applies database migrations to ensure the database schema is up-to-date with the application's data model.
-    /// </summary>
-    /// <param name="serviceProvider">The service provider to resolve required services, such as the FinlayDbContext.</param>
+    private const int Attempts = 60;
+
     public static async Task InitializeAsync(IServiceProvider serviceProvider)
     {
-
-        // Create a new scope to resolve services with a scoped lifecycle.
         using var scope = serviceProvider.CreateScope();
-
-        // Retrieve the database context from the scoped service provider.
         var context = scope.ServiceProvider.GetRequiredService<FinlayDbContext>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DatabaseInitializer));
 
-        try
+        // After a power cut everything starts at once and the database needs a while to recover.
+        for (var attempt = 1; attempt < Attempts && !await context.Database.CanConnectAsync() && await IsUnreachableAsync(context); attempt++)
         {
-            // Automatically applies pending migrations to the database.
-            await context.Database.MigrateAsync();
+            logger.LogWarning("The database does not answer yet (attempt {Attempt})", attempt);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
 
-        }
-        catch (Exception ex)
-        {
-            //logger.LogError(ex, "Error al inicializar la base de datos");
-            throw;
-        }
+        await context.Database.MigrateAsync();
     }
 
+    /// <summary>A server that answers "unknown database" is ready: the migration creates the database.</summary>
+    private static async Task<bool> IsUnreachableAsync(FinlayDbContext context)
+    {
+        try
+        {
+            await context.Database.OpenConnectionAsync();
+            await context.Database.CloseConnectionAsync();
+            return false;
+        }
+        catch (MySqlConnector.MySqlException ex)
+        {
+            return ex.ErrorCode != MySqlConnector.MySqlErrorCode.UnknownDatabase;
+        }
+    }
 }

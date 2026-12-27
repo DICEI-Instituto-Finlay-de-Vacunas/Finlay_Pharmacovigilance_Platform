@@ -45,7 +45,7 @@ public class AuthenticationController : ControllerBase
     private CookieOptions RefreshCookieOptions(DateTimeOffset? expires = null) => new()
     {
         HttpOnly = true,
-        Secure = _crossSiteCookies,
+        Secure = _crossSiteCookies || Request.IsHttps,
         SameSite = _crossSiteCookies ? SameSiteMode.None : SameSiteMode.Lax,
         Expires = expires
     };

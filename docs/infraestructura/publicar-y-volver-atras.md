@@ -17,6 +17,7 @@ migraciones nuevas, haga una copia de la base.**
 
 | Versión | Cambios de base de datos | Cómo volver atrás |
 | --- | --- | --- |
+| FV-08 (taller) | Ninguno. La web cambia: tutorial opcional y listas del personal. La instancia de práctica solo existe si se pide con `Demo__PracticePairs` en una base vacía | `git revert` de los commits y volver a publicar |
 | FV-01 (`68ff634`) | Ninguno | `git revert` de los commits y volver a publicar |
 | FV-05 | Migración `ProtectedDataAndSessions` y cifrado de los datos personales al primer arranque. Conserva los reportes, el rastro y las sesiones abiertas | Ver [abajo](#volver-a-antes-de-protecteddataandsessions) |
 | FV-02, FV-03 y FV-04 | Migración `OptionalDataAndPendingNotices`: datos opcionales, avisos pendientes, constancia de quién aportó cada dato y los 168 municipios. Conserva los reportes existentes | Ver abajo |

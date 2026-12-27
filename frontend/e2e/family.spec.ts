@@ -189,7 +189,7 @@ test('la hoja de papel cabe en una cara y pregunta lo mismo en el mismo orden', 
   expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
 });
 
-for (const path of ['/', '/report', '/track-report', '/report/hoja', '/login'])
+for (const path of ['/', '/report', '/como-se-hace', '/track-report', '/report/hoja', '/login'])
   test(`accesibilidad de ${path}`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('h1')).toBeVisible();

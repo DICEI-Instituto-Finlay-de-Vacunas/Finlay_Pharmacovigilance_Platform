@@ -12,6 +12,7 @@ export default function HomePage() {
         <p className="text-xl">Cuéntenoslo. Son unos dos minutos, sin registrarse. Un médico lo va a leer.</p>
         <Link to="/report" className={`${buttonClass()} w-full text-xl`}>Reportar lo que pasó</Link>
         <Link to="/track-report" className={`${buttonClass('plain')} w-full`}>Ver cómo va mi reporte</Link>
+        <p className="text-center text-lg"><Link to="/como-se-hace" className="inline-flex min-h-11 items-center text-[#0A4B8F] underline">Ver cómo se hace (medio minuto)</Link></p>
         {user && <Link to={START[user.role]} className={`${buttonClass('plain')} w-full`}>Ir a mi trabajo</Link>}
         <div className="space-y-2 border-t-2 pt-5 text-lg">
           <p><strong>Si es una urgencia</strong>, vaya primero al policlínico o al hospital, o llame al 104.</p>

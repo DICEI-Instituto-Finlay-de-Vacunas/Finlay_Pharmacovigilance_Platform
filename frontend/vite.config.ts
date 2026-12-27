@@ -73,7 +73,7 @@ export default defineConfig(({ command, mode }) => ({
         clientsClaim: true,
         // Offline: the form of the families and the work of the reviewer. The administration panels
         // (charts, map) need the server anyway, so nobody downloads them in advance.
-        globPatterns: ['index.html', 'favicon.svg', 'assets/{app,style,report-page,my-reports,paper-sheet,login,reviewer-list,review,report-view,shared,kit,outbox,drafts,http,session,staff,reporting,labels,cuba-time,municipalities,model,captcha,logo-small}-*.{js,css,webp}'],
+        globPatterns: ['index.html', 'favicon.svg', 'assets/{app,style,report-page,my-reports,tutorial,paper-sheet,login,reviewer-list,review,report-view,shared,kit,outbox,drafts,http,session,staff,reporting,labels,cuba-time,municipalities,model,captcha,logo-small}-*.{js,css,webp}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/health/],
         runtimeCaching: [

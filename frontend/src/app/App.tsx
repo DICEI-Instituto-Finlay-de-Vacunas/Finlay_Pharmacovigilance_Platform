@@ -12,6 +12,7 @@ import HomePage from '@/app/pages/home';
 // Each page is loaded when it is needed, so that a family only downloads the form.
 const ReportPage = lazy(() => import('@/app/pages/report/report-page'));
 const MyReportsPage = lazy(() => import('@/app/pages/my-reports'));
+const TutorialPage = lazy(() => import('@/app/pages/tutorial'));
 const PaperSheetPage = lazy(() => import('@/app/pages/paper-sheet'));
 const NewPasswordPage = lazy(() => import('@/app/pages/new-password'));
 const LoginPage = lazy(() => import('@/app/pages/login'));
@@ -53,7 +54,7 @@ function Layout() {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 print:bg-white">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-lg">Ir al contenido</a>
       {import.meta.env.VITE_PILOT_NOTICE && (
-        <p role="note" data-testid="pilot" className="bg-[#7C2D12] px-4 py-2 text-center text-lg font-bold text-white print:border-2 print:border-black print:bg-white print:text-black">{import.meta.env.VITE_PILOT_NOTICE}</p>
+        <p role="note" data-testid="pilot" className="sticky top-0 z-40 bg-[#7C2D12] px-4 py-2 text-center text-base font-bold text-white sm:text-lg print:static print:border-2 print:border-black print:bg-white print:text-black">{import.meta.env.VITE_PILOT_NOTICE}</p>
       )}
       <Navigation />
       <UpdateNotice />
@@ -85,6 +86,7 @@ export default function App() {
             <Route path="report" element={<ReportPage key="family" />} />
             <Route path="report/profesional" element={<ReportPage key="professional" mode="professional" />} />
             <Route path="report/hoja" element={<PaperSheetPage />} />
+            <Route path="como-se-hace" element={<TutorialPage />} />
             <Route path="track-report" element={<MyReportsPage />} />
             <Route path="information" element={<InformationPage />} />
             <Route path="login" element={<LoginPage />} />

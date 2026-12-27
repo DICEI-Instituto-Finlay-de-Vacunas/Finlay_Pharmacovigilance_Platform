@@ -19,4 +19,5 @@ public interface IReportQueryService
         PagedRequestDto paged, string? vaccineName, string? provinceName, string? severity, string? reportStatus);
 
     Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId);
+    Task<IReadOnlyList<TrailItemDto>> GetTrailAsync(Guid reportId);
 }

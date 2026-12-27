@@ -35,4 +35,9 @@ public interface IIdentityService
     Task CompleteRegistrationAsync(
         CompleteRegistrationDto dto);
 
+    /// <summary>Sends a link if the account exists. It never says whether it does.</summary>
+    Task RequestRecoveryAsync(string email);
+
+    Task ResetPasswordAsync(ResetPasswordDto dto);
+
 }

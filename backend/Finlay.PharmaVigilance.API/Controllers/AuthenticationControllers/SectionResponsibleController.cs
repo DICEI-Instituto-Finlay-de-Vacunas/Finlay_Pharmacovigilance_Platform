@@ -3,7 +3,6 @@ using Finlay.PharmaVigilance.Application.DTO.Authentication;
 using Finlay.PharmaVigilance.Application.IServices.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Finlay.PharmaVigilance.Api.Controllers;
 
@@ -13,7 +12,6 @@ namespace Finlay.PharmaVigilance.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("GeneralQuery")]
 public class SectionResponsibleController : ControllerBase
 {
     private readonly ISectionResponsibleService _sectionResponsibleService;
@@ -57,6 +55,12 @@ public class SectionResponsibleController : ControllerBase
     }
 
 
+
+    /// <summary>Link to set another password, for a municipal head who forgot it and does not get the email.</summary>
+    [HttpPost("{sectionResponsibleId:guid}/recovery-link")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateRecoveryLink(Guid sectionResponsibleId) =>
+        Ok(new { link = await _sectionResponsibleService.GetRecoveryLinkAsync(sectionResponsibleId) });
 
     [HttpGet("GetAll")]
     [Authorize(Roles = "Admin")]

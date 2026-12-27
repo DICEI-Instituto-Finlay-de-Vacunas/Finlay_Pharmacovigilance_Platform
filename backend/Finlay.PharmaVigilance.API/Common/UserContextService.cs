@@ -55,6 +55,8 @@ public class UserContextService : IUserContextService
         return null;
     }
 
+    public string? UserName => _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.GivenName)?.Value;
+
     public string? IPAddress =>
         _httpContextAccessor
             .HttpContext?

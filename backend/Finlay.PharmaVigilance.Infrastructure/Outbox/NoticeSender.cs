@@ -51,11 +51,32 @@ public class NoticeSender(
                     $"Hola, {user.UserName}. Le crearon una cuenta de médico revisor. Para activarla necesita su registro profesional y elegir una contraseña. El enlace vale 24 horas.",
                     "Activar mi cuenta", (await CreateAsync(user))[FrontendUrl.Length..], cancellationToken);
                 break;
+
+            case nameof(RecoveryRequestedEvent):
+                var forgetful = await context.Users.FindAsync([Read<RecoveryRequestedEvent>(message).UserId], cancellationToken);
+                if (forgetful is null)
+                    break;
+                await SendAsync(forgetful.Email, "Ponga una contraseña nueva",
+                    $"Hola, {forgetful.UserName}. Pidieron cambiar la contraseña de su cuenta de Farmacovigilancia. El enlace vale 24 horas y una sola vez. Si no fue usted, no haga nada: su contraseña sigue igual.",
+                    "Poner otra contraseña", (await CreateRecoveryAsync(forgetful))[FrontendUrl.Length..], cancellationToken);
+                break;
+
+            case nameof(RecoveryLinkCreatedEvent):
+                var link = Read<RecoveryLinkCreatedEvent>(message);
+                var owner = await context.Users.FindAsync([link.UserId], cancellationToken);
+                await SendAsync(owner?.Email, "Crearon un enlace para cambiar su contraseña",
+                    $"{link.CreatedBy} creó un enlace para poner otra contraseña en su cuenta de Farmacovigilancia. Si usted no lo pidió, avise cuanto antes al administrador.",
+                    "Entrar", "/login", cancellationToken);
+                break;
         }
     }
 
     public async Task<string> CreateAsync(User user) =>
         $"{FrontendUrl}/activate-account?email={Uri.EscapeDataString(user.Email!)}"
+        + $"&token={Uri.EscapeDataString(await identity.GeneratePasswordResetToken(user))}";
+
+    public async Task<string> CreateRecoveryAsync(User user) =>
+        $"{FrontendUrl}/nueva-clave?email={Uri.EscapeDataString(user.Email!)}"
         + $"&token={Uri.EscapeDataString(await identity.GeneratePasswordResetToken(user))}";
 
     private async Task SendAsync(string? to, string subject, string text, string button, string path, CancellationToken cancellationToken)

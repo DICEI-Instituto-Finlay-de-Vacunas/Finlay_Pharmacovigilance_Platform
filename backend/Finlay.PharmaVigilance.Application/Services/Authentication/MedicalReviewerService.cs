@@ -31,6 +31,7 @@ public class MedicalReviewerService : IMedicalReviewerService
     private readonly ILogger<MedicalReviewerService> _logger;
     private readonly IEventBus _eventBus;
     private readonly IActivationLinks _activationLinks;
+    private readonly RecoveryLinks _recovery;
 
     /// <summary>
     /// Initializes a new instance of the MedicalReviewerService class.
@@ -43,6 +44,7 @@ public class MedicalReviewerService : IMedicalReviewerService
         IMedicalReviewerRepository medical,
         IEventBus eventBus,
         IActivationLinks activationLinks,
+        RecoveryLinks recovery,
         IEnumerable<IReportValidator<RegisterMedicalReviewerDto>> validators,
         ILogger<MedicalReviewerService> logger)
     {
@@ -52,6 +54,7 @@ public class MedicalReviewerService : IMedicalReviewerService
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper)); ;
         _userContextService = userContextService ?? throw new ArgumentNullException(nameof(userContextService)); ;
         _activationLinks = activationLinks;
+        _recovery = recovery;
         _medical = medical ?? throw new ArgumentNullException(nameof(medical)); ;
         _validators = validators ?? throw new ArgumentNullException(nameof(validators));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -69,59 +72,49 @@ public class MedicalReviewerService : IMedicalReviewerService
             throw new ArgumentNullException(nameof(registerDto), "Registration DTO cannot be null.");
 
 
-        try
+        foreach (var validator in _validators)
         {
-            foreach (var validator in _validators)
-            {
-                _logger.LogDebug("Executing {ValidatorCount} validators", _validators.Count());
-                await validator.ValidateAsync(registerDto);
-            }
-
-            var userId = _userContextService.GetUserId();
-
-            var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
-                                            .FirstOrDefaultAsync(sr => sr.UserId == userId);
-
-            if (sectionResponsible == null)
-                throw new UnauthorizedAccessException("User is not a section responsible.");
-
-            var provinceId = sectionResponsible.ProvinceId;
-            var municipalityId = sectionResponsible.MunicipalityId;
-
-            var user = _mapper.Map<User>(registerDto);
-            user.UserRole = UserRole.MedicalReviewer.ToString();
-            user.EmailConfirmed = false;
-
-            var createdUser = await _identityManager.CreateUserAsync(user, GenerateInitialPassword());
-
-
-            if (createdUser == null)
-                throw new InvalidOperationException("Failed to create user account.");
-
-            // Assign MedicalReviewer role
-            await _identityManager.AddRoles(createdUser.Id.ToString(), UserRole.MedicalReviewer.ToString());
-
-            var medicalReviewer = _mapper.Map<MedicalReviewer>(registerDto);
-            medicalReviewer.UserId = createdUser.Id;
-            medicalReviewer.User = createdUser;
-            medicalReviewer.ProvinceId = provinceId;
-            medicalReviewer.MunicipalityId = municipalityId;
-            medicalReviewer.SectionResponsibleId = sectionResponsible.Id;
-            medicalReviewer.SectionResponsible = sectionResponsible;
-
-            // Add to repository and save
-            await _unitOfWork.GetRepository<MedicalReviewer>().CreateAsync(medicalReviewer);
-            await _eventBus.PublishAsync(new ReviewerRegisteredEvent { UserId = createdUser.Id });
-            await _unitOfWork.CompleteAsync();
-
-            return "Medical Reviewer successfully registered";
+            await validator.ValidateAsync(registerDto);
         }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                $"Error to register Medical Reviewer: {ex.Message}",
-                ex);
-        }
+
+        var userId = _userContextService.GetUserId();
+
+        var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
+                                        .FirstOrDefaultAsync(sr => sr.UserId == userId);
+
+        if (sectionResponsible == null)
+            throw new UnauthorizedAccessException("User is not a section responsible.");
+
+        var provinceId = sectionResponsible.ProvinceId;
+        var municipalityId = sectionResponsible.MunicipalityId;
+
+        var user = _mapper.Map<User>(registerDto);
+        user.UserRole = UserRole.MedicalReviewer.ToString();
+        user.EmailConfirmed = false;
+
+        var createdUser = await _identityManager.CreateUserAsync(user, GenerateInitialPassword());
+
+
+        if (createdUser == null)
+            throw new InvalidOperationException("Failed to create user account.");
+
+        // Assign MedicalReviewer role
+        await _identityManager.AddRoles(createdUser.Id.ToString(), UserRole.MedicalReviewer.ToString());
+
+        var medicalReviewer = _mapper.Map<MedicalReviewer>(registerDto);
+        medicalReviewer.UserId = createdUser.Id;
+        medicalReviewer.User = createdUser;
+        medicalReviewer.ProvinceId = provinceId;
+        medicalReviewer.MunicipalityId = municipalityId;
+        medicalReviewer.SectionResponsibleId = sectionResponsible.Id;
+        medicalReviewer.SectionResponsible = sectionResponsible;
+
+        // Add to repository and save
+        await _unitOfWork.GetRepository<MedicalReviewer>().CreateAsync(medicalReviewer);
+        await _eventBus.PublishAsync(new ReviewerRegisteredEvent { UserId = createdUser.Id });
+        await _unitOfWork.CompleteAsync();
+
+        return "Medical Reviewer successfully registered";
 
     }
 
@@ -132,18 +125,32 @@ public class MedicalReviewerService : IMedicalReviewerService
     /// </summary>
     public async Task<string> GetActivationLinkAsync(Guid medicalReviewerId)
     {
+        var reviewer = await OwnReviewerAsync(medicalReviewerId);
+        if (reviewer.User.EmailConfirmed)
+            throw new InvalidOperationException("Este médico ya activó su cuenta.");
+        return await _activationLinks.CreateAsync(reviewer.User);
+    }
+
+    /// <summary>
+    /// For a reviewer who forgot the password and does not get the email. It leaves a trace and the
+    /// reviewer is told, because with it somebody could sign in in their place.
+    /// </summary>
+    public async Task<string> GetRecoveryLinkAsync(Guid medicalReviewerId)
+    {
+        var reviewer = await OwnReviewerAsync(medicalReviewerId);
+        if (!reviewer.User.EmailConfirmed)
+            throw new InvalidOperationException("Este médico todavía no ha activado su cuenta. Dele el enlace de activación.");
+        return await _recovery.CreateAsync(reviewer.User);
+    }
+
+    private async Task<MedicalReviewer> OwnReviewerAsync(Guid medicalReviewerId)
+    {
         var userId = _userContextService.GetUserId();
         var head = await _unitOfWork.GetRepository<SectionResponsible>().FirstOrDefaultAsync(sr => sr.UserId == userId)
             ?? throw new UnauthorizedAccessException("User is not a section responsible.");
-
-        var reviewer = await _unitOfWork.GetRepository<MedicalReviewer>()
+        return await _unitOfWork.GetRepository<MedicalReviewer>()
             .FirstOrDefaultAsync(r => r.Id == medicalReviewerId && r.MunicipalityId == head.MunicipalityId, default, r => r.User)
             ?? throw new KeyNotFoundException("Ese médico no es de su municipio.");
-
-        if (reviewer.User.EmailConfirmed)
-            throw new InvalidOperationException("Este médico ya activó su cuenta.");
-
-        return await _activationLinks.CreateAsync(reviewer.User);
     }
 
     /// <summary>

@@ -1,14 +1,9 @@
-
 using Finlay.PharmaVigilance.Domain.Entities;
 
 namespace Finlay.PharmaVigilance.Application.Common.Authentication;
 
 public interface IJwtTokenGenerator
 {
-    /// <summary>
-    /// Generates a JWT token for the specified user.
-    /// </summary>
-    /// <param name="user">The user for whom the token is being generated.</param>
-    /// <returns>A JWT token as a string.</returns>
-    Task<string> GenerateToken(User user);
+    /// <summary>Short-lived pass. It stops working at once when its session (family) ends.</summary>
+    Task<string> GenerateToken(User user, Guid sessionId);
 }

@@ -36,6 +36,7 @@ public static class DependencyInjection
 
         // Registers services related to Entities
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<RecoveryLinks>();
         services.AddScoped<IMedicalReviewerService, MedicalReviewerService>();
         services.AddScoped<ISectionResponsibleService, SectionResponsibleService>();
 

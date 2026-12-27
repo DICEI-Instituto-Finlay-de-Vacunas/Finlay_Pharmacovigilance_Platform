@@ -20,6 +20,7 @@ public class SectionResponsibleService : ISectionResponsibleService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly IUserContextService _userContextService;
+    private readonly RecoveryLinks _recovery;
 
     /// <summary>
     /// Initializes a new instance of the SectionResponsibleService class.
@@ -28,12 +29,14 @@ public class SectionResponsibleService : ISectionResponsibleService
         IIdentityManager identityManager,
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IUserContextService userContextService)
+        IUserContextService userContextService,
+        RecoveryLinks recovery)
     {
         _identityManager = identityManager;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _userContextService = userContextService;
+        _recovery = recovery;
     }
 
     /// <summary>
@@ -87,6 +90,15 @@ public class SectionResponsibleService : ISectionResponsibleService
         await _unitOfWork.CompleteAsync();
 
         return "Section Responsible successfully registered";
+    }
+
+    /// <summary>For a municipal head who forgot the password and does not get the email.</summary>
+    public async Task<string> GetRecoveryLinkAsync(Guid sectionResponsibleId)
+    {
+        var head = await _unitOfWork.GetRepository<SectionResponsible>()
+            .FirstOrDefaultAsync(s => s.Id == sectionResponsibleId, default, s => s.User)
+            ?? throw new KeyNotFoundException("Ese jefe municipal no existe.");
+        return await _recovery.CreateAsync(head.User);
     }
 
     public async Task<PagedResultDto<SectionResponsibleResponseDto>> SearchByMunicipality(PagedRequestDto paged, int municipalityId)

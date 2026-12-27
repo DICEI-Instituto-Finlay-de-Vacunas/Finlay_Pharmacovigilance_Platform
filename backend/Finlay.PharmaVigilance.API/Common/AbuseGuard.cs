@@ -1,24 +1,28 @@
 using System.Threading.RateLimiting;
-using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Finlay.PharmaVigilance.Api.Common;
 
 /// <summary>
-/// Protects the actions that anybody can call. With a valid captcha there is nothing else to pass.
-/// If the captcha service does not answer, nobody is turned away for it, but fewer requests are
-/// allowed per address and in total. The limits can be changed with Abuse__*.
+/// Protects the actions that anybody can call. With a valid captcha there is nothing else to pass to
+/// send a report. If the captcha service does not answer, nobody is turned away for it, but fewer
+/// reports are allowed per address and in total: the phone keeps the rest and sends them later.
+/// Values and reasons: docs/seguridad/limites.md. They can be changed with Abuse__*.
 /// </summary>
 public sealed class AbuseGuard(IConfiguration configuration) : IDisposable
 {
-    private readonly PartitionedRateLimiter<string> _reports = Limiter(configuration.GetValue("Abuse:ReportsPerHour", 30), 60);
-    private readonly PartitionedRateLimiter<string> _allReports = Limiter(configuration.GetValue("Abuse:AllReportsPerHour", 600), 60);
+    private readonly PartitionedRateLimiter<string> _reports = Limiter(configuration.GetValue("Abuse:ReportsPerHour", 120), 60);
+    private readonly PartitionedRateLimiter<string> _allReports = Limiter(configuration.GetValue("Abuse:AllReportsPerHour", 1200), 60);
     private readonly PartitionedRateLimiter<string> _logins = Limiter(configuration.GetValue("Abuse:LoginsPerQuarter", 10), 15);
-    private readonly PartitionedRateLimiter<string> _lookups = Limiter(configuration.GetValue("Abuse:LookupsPerQuarter", 60), 15);
+    private readonly PartitionedRateLimiter<string> _lookups = Limiter(configuration.GetValue("Abuse:LookupsPerQuarter", 300), 15);
+    private readonly PartitionedRateLimiter<string> _links = Limiter(configuration.GetValue("Abuse:LinksPerHour", 3), 60);
 
-    public bool AllowsReport(HttpContext context) => Take(_allReports, "all") && Take(_reports, Address(context));
-    public bool AllowsLogin(HttpContext context, string email) => Take(_logins, $"{Address(context)}|{email.ToLowerInvariant()}");
-    public bool AllowsLookup(HttpContext context) => Take(_lookups, Address(context));
+    public bool AllowsReport(HttpContext context) => Take(_reports, RequestLimits.AddressOf(context)) && Take(_allReports, "all");
+    public bool AllowsLogin(HttpContext context, string email) => Take(_logins, $"{RequestLimits.AddressOf(context)}|{email.ToLowerInvariant()}");
+    public bool AllowsLookup(HttpContext context) => Take(_lookups, RequestLimits.AddressOf(context));
+
+    /// <summary>Per account, wherever it is asked from: nobody can fill the mailbox of somebody else.</summary>
+    public bool AllowsLink(string email) => Take(_links, email.ToLowerInvariant());
 
     public static ObjectResult CaptchaRejected() => new(new
     {
@@ -28,12 +32,8 @@ public sealed class AbuseGuard(IConfiguration configuration) : IDisposable
 
     public static ObjectResult TooMany(HttpContext context)
     {
-        context.Response.Headers.RetryAfter = "600";
-        return new ObjectResult(new
-        {
-            type = "RateLimitExceeded",
-            message = "Hay demasiadas solicitudes desde esta conexión. Espere unos minutos."
-        }) { StatusCode = StatusCodes.Status429TooManyRequests };
+        context.Response.Headers.RetryAfter = RequestLimits.Seconds(TimeSpan.FromMinutes(10));
+        return new ObjectResult(RequestLimits.TooManyBody) { StatusCode = StatusCodes.Status429TooManyRequests };
     }
 
     private static PartitionedRateLimiter<string> Limiter(int permits, int minutes) =>
@@ -51,14 +51,12 @@ public sealed class AbuseGuard(IConfiguration configuration) : IDisposable
         return lease.IsAcquired;
     }
 
-    // The real address: UseForwardedHeaders already took it from the proxy.
-    private static string Address(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
     public void Dispose()
     {
         _reports.Dispose();
         _allReports.Dispose();
         _logins.Dispose();
         _lookups.Dispose();
+        _links.Dispose();
     }
 }

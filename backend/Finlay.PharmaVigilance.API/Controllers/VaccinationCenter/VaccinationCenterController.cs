@@ -6,14 +6,12 @@ using Finlay.PharmaVigilance.Application.IServices.Authentication;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Finlay.PharmaVigilance.Api.Controllers;
 
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("GeneralQuery")]
 public class VaccinationCenterController : ControllerBase
 {
     private readonly IVaccinationCenterCommandService _vaccinationCenterCommandService;

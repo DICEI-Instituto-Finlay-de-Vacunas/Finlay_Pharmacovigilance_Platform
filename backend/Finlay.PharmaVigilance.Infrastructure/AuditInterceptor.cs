@@ -1,145 +1,115 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IServices.Common;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Finlay.PharmaVigilance.Infrastructure;
 
-public class AuditInterceptor : SaveChangesInterceptor
+/// <summary>
+/// Dates every row and records who changed what, in the same operation as the change. The trail
+/// itself can only grow: changing or deleting a row of it stops the whole operation.
+/// </summary>
+public class AuditInterceptor(IUserContextService currentUser) : SaveChangesInterceptor
 {
-    private readonly IUserContextService _userContextService;
+    private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public AuditInterceptor(IUserContextService userContextService)
+    public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        _userContextService = userContextService;
-    }
-
-    public override InterceptionResult<int> SavingChanges(
-        DbContextEventData eventData,
-        InterceptionResult<int> result)
-    {
-        ApplyAudit(eventData.Context);
-
+        Record(eventData.Context!);
         return base.SavingChanges(eventData, result);
     }
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-        DbContextEventData eventData,
-        InterceptionResult<int> result,
-        CancellationToken cancellationToken = default)
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        ApplyAudit(eventData.Context);
-
+        Record(eventData.Context!);
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
-    private void ApplyAudit(DbContext? context)
+    private void Record(DbContext context)
     {
-        if (context == null)
-            return;
-
         var now = CubaTime.Now;
+        var userId = currentUser.GetUserIdOrNull();
+        var trail = new List<AuditLog>();
 
-        var auditLogs = new List<AuditLog>();
-
-        foreach (var entry in context.ChangeTracker.Entries<BasicEntity>())
+        foreach (var entry in context.ChangeTracker.Entries().ToList())
         {
-            if (entry.Entity is AuditLog)
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+                continue;
+
+            if (entry.Entity is AuditLog && entry.State != EntityState.Added)
+                throw new InvalidOperationException("El rastro no se puede cambiar ni borrar.");
+
+            if (entry.Entity is User user && entry.State != EntityState.Deleted)
+                (user.CreatedAt, user.UpdatedAt) = (entry.State == EntityState.Added ? now : user.CreatedAt, now);
+
+            if (entry.Entity is not BasicEntity entity)
                 continue;
 
             if (entry.State == EntityState.Added)
-            {
-                entry.Entity.CreatedAt = now;
-                entry.Entity.UpdatedAt = now;
-            }
+                entity.CreatedAt = now;
+            if (entry.State != EntityState.Deleted)
+                entity.UpdatedAt = now;
 
-            if (entry.State == EntityState.Modified)
-            {
-                entry.Entity.UpdatedAt = now;
-            }
-        }
-
-
-        foreach (var entry in context.ChangeTracker.Entries<User>())
-        {
-
-            if (entry.State == EntityState.Added)
-            {
-                entry.Entity.CreatedAt = now;
-                entry.Entity.UpdatedAt = now;
-            }
-
-            if (entry.State == EntityState.Modified)
-            {
-                entry.Entity.UpdatedAt = now;
-            }
-        }
-
-
-        foreach (var entry in context.ChangeTracker.Entries())
-        {
-            if (entry.Entity is not BasicEntity)
+            // Notices and session keys are not data of a report; signing in and out is recorded apart.
+            if (entity is AuditLog or OutboxMessage or RefreshToken)
                 continue;
 
-            if (entry.Entity is AuditLog or OutboxMessage)
+            var changed = entry.State == EntityState.Modified
+                ? entry.Properties.Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue)
+                    && p.Metadata.Name != nameof(BasicEntity.UpdatedAt)).ToList()
+                : [];
+            if (entry.State == EntityState.Modified && changed.Count == 0)
                 continue;
 
-            if (entry.State is not (
-                    EntityState.Added or
-                    EntityState.Modified or
-                    EntityState.Deleted))
-                continue;
-
-            Guid? entityId = null;
-
-            var idProperty = entry.Properties.FirstOrDefault(
-                p => p.Metadata.Name == "Id");
-
-            if (idProperty?.CurrentValue is Guid id)
-                entityId = id;
-
-            var oldValues = entry.State switch
+            trail.Add(new AuditLog
             {
-                EntityState.Modified or EntityState.Deleted =>
-                    JsonSerializer.Serialize(
-                        entry.Properties.ToDictionary(
-                            p => p.Metadata.Name,
-                            p => p.OriginalValue)),
-
-                _ => null
-            };
-
-            var newValues = entry.State switch
-            {
-                EntityState.Added or EntityState.Modified =>
-                    JsonSerializer.Serialize(
-                        entry.Properties.ToDictionary(
-                            p => p.Metadata.Name,
-                            p => p.CurrentValue)),
-
-                _ => null
-            };
-
-            auditLogs.Add(new AuditLog
-            {
-                UserId = _userContextService.GetUserIdOrNull(),
-                IpAddress = _userContextService.IPAddress,
+                UserId = userId,
+                UserName = currentUser.UserName,
+                IpAddress = userId is null ? null : currentUser.IPAddress,
                 Action = entry.State.ToString(),
-                EntityName = entry.Entity.GetType().Name,
-                EntityId = entityId,
-                OldValues = oldValues,
-                NewValues = newValues,
+                EntityName = entity.GetType().Name,
+                EntityId = entry.Metadata.FindPrimaryKey()?.Properties is [{ ClrType: var type } key] && type == typeof(Guid)
+                    ? (Guid?)entry.Property(key.Name).CurrentValue : null,
+                AefiReportId = ReportOf(context, entity),
+                Details = changed.Count == 0 ? null : string.Join(", ", changed.Select(p => p.Metadata.Name)),
+                // What was added is in its own row; what was there before a change is only here.
+                OldValues = entry.State switch
+                {
+                    EntityState.Modified => Values(changed, p => p.OriginalValue),
+                    EntityState.Deleted => Values(entry.Properties, p => p.OriginalValue),
+                    _ => null
+                },
+                NewValues = entry.State == EntityState.Modified ? Values(changed, p => p.CurrentValue) : null,
                 CreatedAt = now,
                 UpdatedAt = now
             });
         }
 
-        if (auditLogs.Count > 0)
-        {
-            context.Set<AuditLog>()
-                .AddRange(auditLogs);
-        }
+        if (trail.Count > 0)
+            context.Set<AuditLog>().AddRange(trail);
     }
+
+    private static string Values(IEnumerable<PropertyEntry> properties, Func<PropertyEntry, object?> value) =>
+        JsonSerializer.Serialize(properties.ToDictionary(p => p.Metadata.Name, value), Json);
+
+    private static Guid? ReportOf(DbContext context, BasicEntity entity) => entity switch
+    {
+        AefiReport report => context.Entry(report).Property(r => r.Id).CurrentValue,
+        Vaccination vaccination => vaccination.AefiReportId,
+        AdverseEvent adverseEvent => adverseEvent.AefiReportId,
+        Alert alert => alert.AefiReportId,
+        MedicalReviewAssignment assignment => assignment.AefiReportId,
+        DataContribution contribution => contribution.AefiReportId,
+        ReportDuplicate duplicate => duplicate.AefiReportCopyId,
+        MedicalReview review => context.ChangeTracker.Entries<MedicalReviewAssignment>()
+            .FirstOrDefault(a => a.Entity.Id == review.MedicalReviewAssignmentId || a.Entity == review.MedicalReviewAssignment)?.Entity.AefiReportId,
+        VaccinatedSubject or Reporter => context.ChangeTracker.Entries<AefiReport>()
+            .FirstOrDefault(r => r.Entity.VaccinatedSubject == entity || r.Entity.Reporter == entity)?.Entity.Id,
+        _ => null
+    };
 }

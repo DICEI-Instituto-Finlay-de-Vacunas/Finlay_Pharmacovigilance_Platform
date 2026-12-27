@@ -9,6 +9,7 @@ using Finlay.PharmaVigilance.Application.IServices.Common;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
+using Finlay.PharmaVigilance.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Application.Services;
@@ -17,6 +18,7 @@ public class ReportQueryService(
     IUnitOfWork unitOfWork,
     IMapper mapper,
     IUserContextService currentUser,
+    IAuditTrail trail,
     IReportRepository reports) : IReportQueryService
 {
     private static readonly ReportStatus[] Closed = [ReportStatus.Approved, ReportStatus.Rejected, ReportStatus.Closed];
@@ -128,12 +130,22 @@ public class ReportQueryService(
         return Page(items, total, paged);
     }
 
-    public async Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId) =>
-        await reports.GetAllByItems(r => r.Id == reportId)
+    public async Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId)
+    {
+        var report = await reports.GetAllByItems(r => r.Id == reportId)
             .AsNoTracking()
             .ProjectToType<ReportDetailAdminDto>(mapper.Config)
             .FirstOrDefaultAsync()
-        ?? throw new KeyNotFoundException("Ese reporte no existe.");
+            ?? throw new KeyNotFoundException("Ese reporte no existe.");
+        await trail.ViewedAsync(reportId);
+        return report;
+    }
+
+    public async Task<IReadOnlyList<TrailItemDto>> GetTrailAsync(Guid reportId) =>
+        await unitOfWork.GetRepository<AuditLog>().GetAllByItems(a => a.AefiReportId == reportId)
+            .OrderByDescending(a => a.CreatedAt).Take(500)
+            .Select(a => new TrailItemDto(a.CreatedAt, a.UserName, a.Action, a.EntityName, a.Details))
+            .ToListAsync();
 
     // ---------- Shared ----------
 
@@ -148,11 +160,17 @@ public class ReportQueryService(
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var text = filter.Search.Trim();
-            var code = NotificationNumberGenerator.Normalize(text);
-            query = query.Where(r => r.NotificationNumber.Contains(code)
-                || r.VaccinatedSubject.FullName!.Contains(text)
-                || r.Reporter.PhoneNumber!.Contains(text));
+            // Names and phones are stored encrypted, so they are compared here. The list is only that of
+            // one reviewer or one municipality.
+            var text = NameNormalizer.Normalize(filter.Search.Trim());
+            var code = NotificationNumberGenerator.Normalize(filter.Search);
+            var people = await query
+                .Select(r => new { r.Id, r.NotificationNumber, r.VaccinatedSubject.FullName, r.Reporter.PhoneNumber }).ToListAsync();
+            var found = people.Where(p => p.NotificationNumber.Contains(code)
+                    || (p.FullName is not null && NameNormalizer.Normalize(p.FullName).Contains(text))
+                    || (p.PhoneNumber is not null && p.PhoneNumber.Contains(filter.Search.Trim())))
+                .Select(p => p.Id).ToList();
+            query = query.Where(r => found.Contains(r.Id));
         }
 
         var total = await query.CountAsync();
@@ -223,6 +241,8 @@ public class ReportQueryService(
             .FirstOrDefaultAsync();
         if (r is null)
             return null;
+
+        await trail.ViewedAsync(r.Id);
 
         var urgent = IsUrgent(r);
         var assignment = CurrentAssignment(r);

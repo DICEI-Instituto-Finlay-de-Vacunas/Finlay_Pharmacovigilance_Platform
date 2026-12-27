@@ -14,6 +14,9 @@ public class MedicalReviewer : GuidEntity
 
    public IdentityNumber IdentityNumber { get; set; } = null!;
 
+    /// <summary>To find the same number without decrypting it. Filled in on saving.</summary>
+    public string? IdentityNumberIndex { get; set; }
+
    // FK
    public Guid UserId { get; set; }
    public User User { get; set; } = null!;

@@ -1,5 +1,5 @@
 
-using System.Data;
+using Finlay.PharmaVigilance.Application.Common;
 using System.Linq.Expressions;
 using MapsterMapper;
 using Finlay.PharmaVigilance.Application.DTO;
@@ -33,37 +33,22 @@ public class LotCommandService : ILotCommandService
 
     public async Task Create(LotDto lotDto)
     {
-        try
-        {
-            var vaccineId = await _unitOfWork.GetRepository<Vaccine>()
-                            .GetByIdAsync(lotDto.VaccineId)
-                            ?? throw new KeyNotFoundException(
-                                        $"Vaccine with ID {lotDto.VaccineId} not found in the database.");
+        var vaccineId = await _unitOfWork.GetRepository<Vaccine>()
+                        .GetByIdAsync(lotDto.VaccineId)
+                        ?? throw new KeyNotFoundException(
+                                    $"Vaccine with ID {lotDto.VaccineId} not found in the database.");
 
-            var lotName = await _unitOfWork.GetRepository<Lot>()
-                                .FirstOrDefaultAsync(l => l.LotNumber == lotDto.LotNumber);
+        var lotName = await _unitOfWork.GetRepository<Lot>()
+                            .FirstOrDefaultAsync(l => l.LotNumber == lotDto.LotNumber);
 
-            if (lotName != null)
-                throw new DuplicateNameException("Lot NUmber is duplicated");
+        if (lotName != null)
+            throw new ConflictException("Ese número de lote ya existe.");
 
-            var lot = _mapper.Map<Lot>(lotDto);
+        var lot = _mapper.Map<Lot>(lotDto);
 
 
-            await _unitOfWork.GetRepository<Lot>().CreateAsync(lot);
-            await _unitOfWork.CompleteAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating lot");
-
-
-            throw new InvalidOperationException(
-                $"Error to create vaccination center: {ex.Message}",
-                ex);
-        }
-
-
-
+        await _unitOfWork.GetRepository<Lot>().CreateAsync(lot);
+        await _unitOfWork.CompleteAsync();
     }
 
 }

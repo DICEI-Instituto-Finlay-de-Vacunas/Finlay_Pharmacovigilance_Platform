@@ -1,5 +1,9 @@
 using Finlay.PharmaVigilance.Application.IServices;
+using Finlay.PharmaVigilance.Application.IServices.Common;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
+using Finlay.PharmaVigilance.Application.Common;
+using Finlay.PharmaVigilance.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Application.Services;
 
@@ -11,6 +15,7 @@ namespace Finlay.PharmaVigilance.Application.Services;
 public class UserCommandService : IUserCommandServices
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IAuditTrail _trail;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UserCommandService"/> class.
@@ -18,8 +23,9 @@ public class UserCommandService : IUserCommandServices
     /// <param name="unitOfWork">
     /// The Unit of Work instance used to manage repositories and transactions.
     /// </param>
-    public UserCommandService(IUnitOfWork unitOfWork)
+    public UserCommandService(IUnitOfWork unitOfWork, IAuditTrail trail)
     {
+        _trail = trail;
         _unitOfWork = unitOfWork;
     }
 
@@ -42,10 +48,15 @@ public class UserCommandService : IUserCommandServices
         if (user == null)
             throw new KeyNotFoundException($"User with ID {userId} was not found.");
 
-        // Delete the user
-        await userRepository.DeleteByIdAsync(userId);
-
-        // Persist changes
-        await _unitOfWork.CompleteAsync(cancellationToken);
+        // The trail goes first, in the same request that asks for it.
+        _trail.Account(AuditActions.AccountDeleted, user, user.UserName);
+        try
+        {
+            await userRepository.DeleteByIdAsync(userId, cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            throw new ConflictException("Esta cuenta tiene trabajo registrado y no se puede borrar.");
+        }
     }
 }

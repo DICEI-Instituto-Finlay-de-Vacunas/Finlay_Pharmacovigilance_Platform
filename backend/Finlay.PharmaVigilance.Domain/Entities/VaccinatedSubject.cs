@@ -9,6 +9,9 @@ public class VaccinatedSubject : GuidEntity
     public string? FullName { get; set; }
     public IdentityNumber? IdentityNumber { get; set; }
 
+    /// <summary>To find the same number without decrypting it. Filled in on saving.</summary>
+    public string? IdentityNumberIndex { get; set; }
+
     // Age as told by the person, in months, when there is no identity number.
     public int? ReportedAgeMonths { get; set; }
 

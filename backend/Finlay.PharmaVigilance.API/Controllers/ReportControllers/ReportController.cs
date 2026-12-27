@@ -3,13 +3,11 @@ using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Finlay.PharmaVigilance.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("GeneralQuery")]
 public class ReportController(
     IReportQueryService queries,
     IReportCommandService commands,
@@ -111,6 +109,11 @@ public class ReportController(
     [HttpGet("admin/detail")]
     [Authorize(Roles = "Admin")]
     public Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId) => queries.GetReportDetailAdmin(reportId);
+
+    /// <summary>Who saw, changed or closed a report, and when.</summary>
+    [HttpGet("{reportId:guid}/trail")]
+    [Authorize(Roles = "Admin")]
+    public Task<IReadOnlyList<TrailItemDto>> GetTrail(Guid reportId) => queries.GetTrailAsync(reportId);
 
     private ObjectResult Created(CreateReportResponseDto report) =>
         StatusCode(StatusCodes.Status201Created, new { data = report });

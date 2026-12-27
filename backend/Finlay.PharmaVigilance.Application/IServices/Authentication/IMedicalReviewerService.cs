@@ -25,4 +25,5 @@ public interface IMedicalReviewerService
         MedicalReviewerFilterDto? filter);
 
     Task<string> GetActivationLinkAsync(Guid medicalReviewerId);
+    Task<string> GetRecoveryLinkAsync(Guid medicalReviewerId);
 }

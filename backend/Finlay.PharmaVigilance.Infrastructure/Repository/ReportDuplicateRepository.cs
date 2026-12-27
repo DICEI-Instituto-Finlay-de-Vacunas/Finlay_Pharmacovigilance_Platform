@@ -5,6 +5,7 @@ using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
+using Finlay.PharmaVigilance.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Infrastructure.Repository;
@@ -87,11 +88,13 @@ public class ReportDuplicateRepository : GenericRepository<ReportDuplicate>, IRe
     /// </summary>
     public async Task<AefiReport?> ValidateDuplicate(AefiReport report)
     {
-        var identityNumber = report.VaccinatedSubject.IdentityNumber?.Value;
-        if (identityNumber is not null)
+        // Encrypted data cannot be compared in the database: the identity number is found by its index,
+        // and the name and the phone are compared here, among the reports of this week with the same age.
+        if (report.VaccinatedSubject.IdentityNumber is { } number)
         {
+            var index = _context.Crypto.CreateBlindIndex(number.Value);
             var samePerson = await _context.AefiReport
-                .Where(r => r.Id != report.Id && r.VaccinatedSubject.IdentityNumber!.Value == identityNumber)
+                .Where(r => r.Id != report.Id && r.VaccinatedSubject.IdentityNumberIndex == index)
                 .Include(r => r.Vaccinations)
                 .ToListAsync();
 
@@ -105,11 +108,14 @@ public class ReportDuplicateRepository : GenericRepository<ReportDuplicate>, IRe
             return null;
 
         var since = CubaTime.Now.AddDays(-7);
-        return await _context.AefiReport
+        var candidates = await _context.AefiReport
             .Where(r => r.Id != report.Id && r.CreatedAt >= since
-                && r.Reporter.PhoneNumber == phone && r.VaccinatedSubject.FullName == name
                 && r.VaccinatedSubject.ReportedAgeMonths == report.VaccinatedSubject.ReportedAgeMonths)
             .OrderBy(r => r.CreatedAt)
-            .FirstOrDefaultAsync();
+            .Select(r => new { r.Id, r.Reporter.PhoneNumber, r.VaccinatedSubject.FullName })
+            .ToListAsync();
+        var same = candidates.FirstOrDefault(c => c.PhoneNumber == phone
+            && c.FullName is not null && NameNormalizer.Normalize(c.FullName) == NameNormalizer.Normalize(name));
+        return same is null ? null : await _context.AefiReport.FirstAsync(r => r.Id == same.Id);
     }
 }

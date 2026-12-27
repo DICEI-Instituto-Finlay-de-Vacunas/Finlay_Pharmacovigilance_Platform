@@ -11,7 +11,7 @@ namespace Finlay.PharmaVigilance.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("Auth")]
+[EnableRateLimiting(RequestLimits.Accounts)]
 public class AuthenticationController : ControllerBase
 {
     private readonly IIdentityService _identityService;
@@ -62,8 +62,8 @@ public class AuthenticationController : ControllerBase
         var check = await _captchaService.VerifyAsync(loginDto.Token);
         if (check == CaptchaResult.Rejected)
             return AbuseGuard.CaptchaRejected();
-        // Without a captcha the staff can still sign in, with few attempts per account.
-        if (check == CaptchaResult.Unavailable && !_guard.AllowsLogin(HttpContext, loginDto.Email))
+        // With or without it, few attempts per account from the same place.
+        if (!_guard.AllowsLogin(HttpContext, loginDto.Email))
             return AbuseGuard.TooMany(HttpContext);
 
         var authResult = await _identityService.LoginUserAsync(loginDto);
@@ -108,6 +108,27 @@ public class AuthenticationController : ControllerBase
         return Ok();
     }
 
+    /// <summary>Always the same answer: it does not tell whether the account exists.</summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword(RecoveryRequestDto dto)
+    {
+        if (await _captchaService.VerifyAsync(dto.CaptchaToken) == CaptchaResult.Rejected)
+            return AbuseGuard.CaptchaRejected();
+        if (!_guard.AllowsLink(dto.Email))
+            return AbuseGuard.TooMany(HttpContext);
+        await _identityService.RequestRecoveryAsync(dto.Email);
+        return Accepted();
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+    {
+        await _identityService.ResetPasswordAsync(dto);
+        return NoContent();
+    }
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     public async Task<IActionResult> RefreshToken()
@@ -116,11 +137,6 @@ public class AuthenticationController : ControllerBase
 
         if (string.IsNullOrEmpty(refreshToken))
         {
-            // return Unauthorized(new
-            // {
-            //     success = false,
-            //     message = "Refresh token missing."
-            // });
             return Ok(new
             {
                 success = false,

@@ -17,6 +17,8 @@ public interface ISectionResponsibleService
     Task<string> RegisterSectionResponsibleAsync(RegisterSectionResponsibleDto registerDto);
 
 
+    Task<string> GetRecoveryLinkAsync(Guid sectionResponsibleId);
+
     Task<PagedResultDto<SectionResponsibleResponseDto>> SearchByMunicipality(PagedRequestDto paged, int municipalityId);
 
     Task<PagedResultDto<SectionResponsibleResponseDto>> GetByFilters(

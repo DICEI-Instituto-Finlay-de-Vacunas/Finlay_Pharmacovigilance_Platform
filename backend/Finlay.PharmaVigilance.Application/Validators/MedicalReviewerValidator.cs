@@ -1,6 +1,7 @@
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.DTO.Authentication;
 using Finlay.PharmaVigilance.Application.Helpers;
+using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
@@ -13,9 +14,11 @@ namespace Finlay.PharmaVigilance.Application.Validators;
 public class MedicalReviewerValidator : IReportValidator<RegisterMedicalReviewerDto>
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEncryptionService _crypto;
 
-    public MedicalReviewerValidator(IUnitOfWork unitOfWork)
+    public MedicalReviewerValidator(IUnitOfWork unitOfWork, IEncryptionService crypto)
     {
+        _crypto = crypto;
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
@@ -36,12 +39,13 @@ public class MedicalReviewerValidator : IReportValidator<RegisterMedicalReviewer
 
         ValidateIdentityNumberFormat(reportDto.IdentityNumber, dateOfBirth);
 
+        var index = _crypto.CreateBlindIndex(reportDto.IdentityNumber);
         var existingMedical = await _unitOfWork.GetRepository<MedicalReviewer>()
-                                    .FirstOrDefaultAsync(mr => mr.IdentityNumber.Value == reportDto.IdentityNumber);
+                                    .FirstOrDefaultAsync(mr => mr.IdentityNumberIndex == index);
 
 
         if (existingMedical != null)
-            throw new InvalidOperationException("IdentityNumber is already taken");
+            throw new InvalidOperationException("Ese carné de identidad ya tiene una cuenta de médico.");
 
 
     }

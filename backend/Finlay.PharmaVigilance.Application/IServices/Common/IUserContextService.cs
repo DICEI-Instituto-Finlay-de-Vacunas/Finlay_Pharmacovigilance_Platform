@@ -15,5 +15,6 @@ public interface IUserContextService
     /// </exception>
     Guid GetUserId();
     Guid? GetUserIdOrNull();
+    string? UserName { get; }
     string? IPAddress { get; }
 }

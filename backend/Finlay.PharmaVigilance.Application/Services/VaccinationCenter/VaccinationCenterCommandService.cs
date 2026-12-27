@@ -26,38 +26,21 @@ public class VaccinationCenterCommandService : IVaccinationCenterCommandService
 
     public async Task CreateVaccinationCenter(VaccinationCenterDto vaccinationCenterDto)
     {
-        try
+        var municipality = await _unitOfWork.GetRepository<Municipality>()
+                        .GetByIdAsync(vaccinationCenterDto.MunicipalityId);
+
+        if (municipality.ProvinceId != vaccinationCenterDto.ProvinceId)
         {
-            var municipality = await _unitOfWork.GetRepository<Municipality>()
-                            .GetByIdAsync(vaccinationCenterDto.MunicipalityId);
-
-            if (municipality.ProvinceId != vaccinationCenterDto.ProvinceId)
-            {
-                _logger.LogError($"Municipality {municipality.Id} does not belong to province {vaccinationCenterDto.ProvinceId}.");
-
-                throw new ArgumentException(
-                    $"Municipality {municipality.Id} does not belong to province {vaccinationCenterDto.ProvinceId}.",
-                    nameof(vaccinationCenterDto.MunicipalityId));
-            }
-
-            var vaccinationCenter = _mapper.Map<VaccinationCenter>(vaccinationCenterDto);
-
-
-            await _unitOfWork.GetRepository<VaccinationCenter>().CreateAsync(vaccinationCenter);
-            await _unitOfWork.CompleteAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating vaccination center");
-
-
-            throw new InvalidOperationException(
-                $"Error to create vaccination center: {ex.Message}",
-                ex);
+            throw new ArgumentException(
+                $"Municipality {municipality.Id} does not belong to province {vaccinationCenterDto.ProvinceId}.",
+                nameof(vaccinationCenterDto.MunicipalityId));
         }
 
+        var vaccinationCenter = _mapper.Map<VaccinationCenter>(vaccinationCenterDto);
 
 
+        await _unitOfWork.GetRepository<VaccinationCenter>().CreateAsync(vaccinationCenter);
+        await _unitOfWork.CompleteAsync();
     }
 
 }

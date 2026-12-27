@@ -21,6 +21,18 @@ public class ReviewLateEvent
     public string ReportNumber { get; set; } = null!;
 }
 
+public class RecoveryRequestedEvent
+{
+    public Guid UserId { get; set; }
+}
+
+/// <summary>Somebody else created the link: the owner of the account has to know.</summary>
+public class RecoveryLinkCreatedEvent
+{
+    public Guid UserId { get; set; }
+    public string CreatedBy { get; set; } = null!;
+}
+
 public class ReviewerRegisteredEvent
 {
     public Guid UserId { get; set; }

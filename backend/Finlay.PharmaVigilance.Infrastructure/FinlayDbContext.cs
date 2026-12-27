@@ -1,99 +1,52 @@
 using Finlay.PharmaVigilance.Domain.Entities;
+using Finlay.PharmaVigilance.Domain.ValueObjects;
+using Finlay.PharmaVigilance.Infrastructure.Encryption;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Finlay.PharmaVigilance.Infrastructure;
 
 
 public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
 {
-    public FinlayDbContext(DbContextOptions options) : base(options)
+    public FinlayDbContext(DbContextOptions<FinlayDbContext> options, EncryptionService crypto) : base(options)
     {
+        Crypto = crypto;
     }
 
-    // public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    // {
-    //     var entriesGeneric = ChangeTracker.Entries<BasicEntity>();
+    internal EncryptionService Crypto { get; }
 
-    //     foreach (var entry in entriesGeneric)
-    //     {
-    //         if (entry.State == EntityState.Added)
-    //         {
-    //             entry.Entity.CreatedAt = CubaTime.Now;
-    //             entry.Entity.UpdatedAt = CubaTime.Now;
-    //         }
+    protected override void OnConfiguring(DbContextOptionsBuilder options) =>
+        options.ReplaceService<IModelCacheKeyFactory, ModelPerKey>();
 
-    //         if (entry.State == EntityState.Modified)
-    //         {
-    //             entry.Entity.UpdatedAt = CubaTime.Now;
-    //         }
-    //     }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        FillIndexes();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
 
-    //     var entriesUser = ChangeTracker.Entries<User>();
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        FillIndexes();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
-    //     foreach (var entry in entriesUser)
-    //     {
-    //         if (entry.State == EntityState.Added)
-    //         {
-    //             entry.Entity.CreatedAt = DateTime.UtcNow;
-    //             entry.Entity.UpdatedAt = DateTime.UtcNow;
-    //         }
+    /// <summary>An encrypted identity number cannot be searched for; its index can.</summary>
+    private void FillIndexes()
+    {
+        foreach (var subject in ChangeTracker.Entries<VaccinatedSubject>().Where(e => e.State != EntityState.Deleted).ToList())
+            Fill(subject.Property(s => s.IdentityNumberIndex), subject.Entity.IdentityNumber);
+        foreach (var reviewer in ChangeTracker.Entries<MedicalReviewer>().Where(e => e.State != EntityState.Deleted).ToList())
+            Fill(reviewer.Property(r => r.IdentityNumberIndex), reviewer.Entity.IdentityNumber);
 
-    //         if (entry.State == EntityState.Modified)
-    //         {
-    //             entry.Entity.UpdatedAt = DateTime.UtcNow;
-    //         }
-    //     }
-
-    //     // Build audit entries for changed entities (skip AuditLog to avoid recursion)
-    //     var auditEntries = new List<AuditLog>();
-
-    //     var userIdString = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    //     Guid? userId = null;
-    //     if (!string.IsNullOrEmpty(userIdString) && Guid.TryParse(userIdString, out var parsed))
-    //         userId = parsed;
-
-    //     var ip = _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
-
-    //     var tracked = ChangeTracker.Entries()
-    //         .Where(e => e.Entity is BasicEntity && !(e.Entity is AuditLog) && (e.State == EntityState.Added || e.State == EntityState.Modified || e.State == EntityState.Deleted));
-
-    //     foreach (var entry in tracked)
-    //     {
-    //         var idProperty = entry.Properties.FirstOrDefault(p => string.Equals(p.Metadata.Name, "Id", StringComparison.OrdinalIgnoreCase));
-    //         Guid? entityId = null;
-    //         if (idProperty?.CurrentValue is Guid g && g != Guid.Empty)
-    //             entityId = g;
-
-    //         var oldValues = (entry.State == EntityState.Modified || entry.State == EntityState.Deleted)
-    //             ? JsonSerializer.Serialize(entry.Properties.ToDictionary(p => p.Metadata.Name, p => p.OriginalValue))
-    //             : null;
-
-    //         var newValues = (entry.State == EntityState.Added || entry.State == EntityState.Modified)
-    //             ? JsonSerializer.Serialize(entry.Properties.ToDictionary(p => p.Metadata.Name, p => p.CurrentValue))
-    //             : null;
-
-    //         var audit = new AuditLog
-    //         {
-    //             UserId = userId,
-    //             Action = entry.State.ToString(),
-    //             EntityName = entry.Entity.GetType().Name,
-    //             EntityId = entityId,
-    //             OldValues = oldValues,
-    //             NewValues = newValues,
-    //             IpAddress = ip,
-    //             CreatedAt = CubaTime.Now,
-    //             UpdatedAt = CubaTime.Now
-    //         };
-
-    //         auditEntries.Add(audit);
-    //     }
-
-    //     if (auditEntries.Count > 0)
-    //         AuditLogs.AddRange(auditEntries);
-
-    //     return await base.SaveChangesAsync(cancellationToken);
-    // }
+        void Fill(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry index, IdentityNumber? number)
+        {
+            // Without the number at hand (not loaded) the index stays as it was.
+            if (number is not null && Crypto.CreateBlindIndex(number.Value) is var value && !Equals(index.CurrentValue, value))
+                index.CurrentValue = value;
+        }
+    }
 
     public DbSet<Admin> Admins { get; set; }
     public DbSet<AdverseEvent> AdverseEvents { get; set; }
@@ -412,14 +365,15 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
                         id.Property(p => p.Value)
                                 .HasColumnName("IdentityNumber")
                                 .IsRequired()
-                                .HasMaxLength(20);
+                                .Protect(Crypto);
 
                         // Age es propiedad calculada, no se guarda en BD
                         id.Ignore(v => v.Age);
 
-                        id.HasIndex(p => p.Value)
-                                .IsUnique();
-                    });
+                        });
+
+            entity.Property(e => e.IdentityNumberIndex).HasMaxLength(64);
+            entity.HasIndex(e => e.IdentityNumberIndex).IsUnique();
 
 
 
@@ -462,9 +416,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             entity.Property(e => e.FinishDate)
                     .IsRequired(false);
 
-            entity.Property(e => e.Description)
-                  .IsRequired(false)
-                  .HasMaxLength(800);
+            entity.Property(e => e.Description).Protect(Crypto);
             entity.Property(e => e.CurrentStatus)
                   .IsRequired()
                   .HasConversion<string>();
@@ -495,9 +447,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             entity.Property(e => e.ResultedInDeath)
                 .IsRequired(false);
 
-            entity.Property(e => e.LaboratoryResults)
-                .IsRequired(false)
-                .HasMaxLength(300);
+            entity.Property(e => e.LaboratoryResults).Protect(Crypto);
 
             entity.Property(e => e.MedDRACode)
                 .IsRequired(false)
@@ -563,7 +513,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             .OnDelete(DeleteBehavior.Restrict);
 
         
-            entity.Property(e => e.Narrative).HasMaxLength(2000);
+            entity.Property(e => e.Narrative).Protect(Crypto);
             entity.Property(e => e.Source).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.Version).IsConcurrencyToken();
         });
@@ -683,19 +633,18 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
         {
             entity.HasKey(e => e.Id);
 
-            entity.Property(e => e.FullName)
-            .IsRequired(false)
-            .HasMaxLength(150);
+            entity.Property(e => e.FullName).Protect(Crypto);
 
             entity.OwnsOne(e => e.IdentityNumber, id =>
                     {
                         id.Property(p => p.Value)
                                 .HasColumnName("IdentityNumber")
                                 .IsRequired(false)
-                                .HasMaxLength(20);
-
-                        id.HasIndex(p => p.Value);
+                                .Protect(Crypto);
                     });
+
+            entity.Property(e => e.IdentityNumberIndex).HasMaxLength(64);
+            entity.HasIndex(e => e.IdentityNumberIndex);
 
             entity.Property(e => e.Gender)
             .IsRequired()
@@ -704,23 +653,17 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             entity.Property(e => e.IsPregnant)
             .IsRequired(false);
 
-            entity.Property(e => e.Address)
-            .HasMaxLength(250);
+            entity.Property(e => e.Address).Protect(Crypto);
 
-            entity.Property(e => e.PhoneNumber)
-            .HasMaxLength(20);
+            entity.Property(e => e.PhoneNumber).Protect(Crypto);
 
-            entity.Property(e => e.Email)
-            .HasMaxLength(100);
+            entity.Property(e => e.Email).Protect(Crypto);
 
-            entity.Property(e => e.CurrentMedications)
-                .HasMaxLength(250);
+            entity.Property(e => e.CurrentMedications).Protect(Crypto);
 
-            entity.Property(e => e.Allergies)
-            .HasMaxLength(250);
+            entity.Property(e => e.Allergies).Protect(Crypto);
 
-            entity.Property(e => e.MedicalHistory)
-                .HasMaxLength(400);
+            entity.Property(e => e.MedicalHistory).Protect(Crypto);
 
             entity.HasOne(e => e.Province)
             .WithMany()
@@ -738,9 +681,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
        {
            entity.HasKey(e => e.Id);
 
-           entity.Property(e => e.FullName)
-          .IsRequired(false)
-          .HasMaxLength(150);
+           entity.Property(e => e.FullName).Protect(Crypto);
 
            entity.Property(e => e.Gender)
                      .IsRequired()
@@ -774,17 +715,11 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
           .HasConversion<string>();
 
 
-           entity.Property(e => e.PhoneNumber)
-          .IsRequired(false)
-          .HasMaxLength(20);
+           entity.Property(e => e.PhoneNumber).Protect(Crypto);
 
-           entity.Property(e => e.Email)
-          .IsRequired(false)
-          .HasMaxLength(100);
+           entity.Property(e => e.Email).Protect(Crypto);
 
-           entity.Property(e => e.ProfessionalLicense)
-               .IsRequired(false)
-               .HasMaxLength(30);
+           entity.Property(e => e.ProfessionalLicense).Protect(Crypto);
 
            entity.Property(e => e.Institution)
           .IsRequired(false)
@@ -976,27 +911,30 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
 
 
         builder.Entity<RefreshToken>(entity =>
-     {
-         entity.HasKey(e => e.Id);
+        {
+            entity.HasKey(e => e.Id);
 
-         entity.HasOne(l => l.User)
-             .WithMany()
-             .HasForeignKey(vc => vc.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
+            // Only its SHA-256: whoever reads the database cannot use it to get in.
+            entity.Property(e => e.Token).IsRequired().HasMaxLength(64);
+            entity.HasIndex(e => e.Token).IsUnique();
+            entity.HasIndex(e => e.FamilyId);
 
-     });
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<AuditLog>(entity =>
         {
             entity.HasKey(e => e.Id);
-
-            entity.Property(e => e.EntityName)
-            .IsRequired();
-
-            entity.Property(e => e.Action)
-            .IsRequired();
-
-
+            entity.Property(e => e.EntityName).IsRequired().HasMaxLength(60);
+            entity.Property(e => e.Action).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.UserName).HasMaxLength(256);
+            entity.Property(e => e.IpAddress).HasMaxLength(64);
+            entity.Property(e => e.OldValues).Protect(Crypto, "longtext");
+            entity.Property(e => e.NewValues).Protect(Crypto, "longtext");
+            entity.HasIndex(e => new { e.AefiReportId, e.CreatedAt });
         });
 
         builder.Entity<ReportDuplicate>(entity =>
@@ -1022,7 +960,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Field).IsRequired().HasMaxLength(60);
-            entity.Property(e => e.Value).IsRequired().HasMaxLength(2000);
+            entity.Property(e => e.Value).IsRequired().Protect(Crypto);
             entity.Property(e => e.Origin).IsRequired().HasMaxLength(30);
             entity.Property(e => e.ContributorName).HasMaxLength(256);
             entity.HasOne(e => e.AefiReport)

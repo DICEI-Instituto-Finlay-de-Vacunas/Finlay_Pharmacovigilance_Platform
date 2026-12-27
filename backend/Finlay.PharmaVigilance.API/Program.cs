@@ -1,50 +1,29 @@
-
-
 using Finlay.PharmaVigilance.Infrastructure.Initializer;
 using Finlay.PharmaVigilance.Api;
+using Finlay.PharmaVigilance.Api.Common;
 using Finlay.PharmaVigilance.Application;
 using Finlay.PharmaVigilance.Infrastructure;
 using Finlay.PharmaVigilance.Api.Middleware;
-using Microsoft.AspNetCore.Mvc;
 using Serilog;
-
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
+StartupChecks.Validate(builder.Configuration, builder.Environment);
 
-var services = builder.Services;
+builder.Host.UseSerilog((_, services, log) => log
+    .MinimumLevel.Information()
+    // The framework logs addresses with what was searched for and failed statements with their data.
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Fatal)
+    .MinimumLevel.Override("System.Net.Http", LogEventLevel.Warning)
+    .ReadFrom.Services(services)
+    .WriteTo.Console(new SafeLogFormatter()), preserveStaticLogger: true);
 
-
-services.AddPresentation(builder.Configuration);
-services.AddAplication();
-services.AddInfrastructure(builder.Configuration);
-
-services.AddRateLimitingConfiguration();
-
-services.AddHttpClient();
-
-builder.Services.Configure<ApiBehaviorOptions>(options =>
-{
-    options.InvalidModelStateResponseFactory = context =>
-    {
-        var errors = context.ModelState
-            .Where(x => x.Value.Errors.Count > 0)
-            .Select(x => new
-            {
-                Field = x.Key,
-                Errors = x.Value.Errors.Select(e => e.ErrorMessage)
-            });
-
-        return new BadRequestObjectResult(new
-        {
-            success = false,
-            status = 400,
-            message = "Validation failed",
-            errors
-        });
-    };
-});
-
+builder.Services.AddPresentation(builder.Configuration, builder.Environment);
+builder.Services.AddAplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // The API listens on all network interfaces. The port comes from the PORT variable
 // (injected by most hosting platforms) and defaults to 5137 for local development.
@@ -52,32 +31,20 @@ var port = int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var pars
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.Listen(System.Net.IPAddress.Any, port);
+    options.AddServerHeader = false;
+    // The longest report the form allows takes about 60 KB.
+    options.Limits.MaxRequestBodySize = 256 * 1024;
 });
-
-// Behind a reverse proxy (Render, Cloudflare, ...) the real client IP and scheme arrive in X-Forwarded-* headers.
-builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders =
-        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor |
-        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
-
-// 🔥 CONFIGURACIÓN SERILOG AQUÍ
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console()
-    .WriteTo.File("logs/app-.log", rollingInterval: RollingInterval.Day)
-    .CreateLogger();
-
-builder.Host.UseSerilog();
-
 
 var app = builder.Build();
 
+// Only to go back to an older version, with the server stopped: "descifrar-datos".
+if (args is ["descifrar-datos"])
+{
+    await DatabaseInitializer.DecryptAsync(app.Services);
+    return;
+}
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -94,10 +61,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Databas
 await DemoDataSeeder.SeedAsync(app.Services);
 
 app.UseForwardedHeaders();
-
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors("Frontend");
-//app.UseCors("LocalhostPolicy");
-
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
 // Opt-in: TLS is normally terminated by the hosting platform, so the redirect is off unless requested.
@@ -105,8 +70,9 @@ if (app.Configuration.GetValue<bool>("Https:Redirect"))
 {
     app.UseHttpsRedirection();
 }
-app.UseRateLimiter();
 app.UseAuthentication();
+// After knowing who asks: each member of staff has their own limit, also behind a shared address.
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

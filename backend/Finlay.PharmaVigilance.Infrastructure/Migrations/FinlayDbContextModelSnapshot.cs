@@ -3,6 +3,7 @@ using System;
 using Finlay.PharmaVigilance.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -16,10 +17,11 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.2")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.UseGuidCollation(modelBuilder, "ascii_bin");
+            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
             modelBuilder.Entity("Finlay.PharmaVigilance.Domain.Entities.Admin", b =>
                 {
@@ -67,8 +69,7 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(800)
-                        .HasColumnType("varchar(800)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("FinishDate")
                         .HasColumnType("datetime(6)");
@@ -81,8 +82,7 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("LaboratoryResults")
-                        .HasMaxLength(300)
-                        .HasColumnType("varchar(300)");
+                        .HasColumnType("text");
 
                     b.Property<string>("MedDRACode")
                         .HasMaxLength(200)
@@ -154,8 +154,7 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("varchar(50)");
 
                     b.Property<string>("Narrative")
-                        .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)");
+                        .HasColumnType("text");
 
                     b.Property<string>("NotificationNumber")
                         .IsRequired()
@@ -260,7 +259,11 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
 
                     b.Property<string>("Action")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<Guid?>("AefiReportId")
+                        .HasColumnType("char(36)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -273,10 +276,12 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
 
                     b.Property<string>("EntityName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("IpAddress")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<string>("NewValues")
                         .HasColumnType("longtext");
@@ -284,20 +289,19 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Property<string>("OldValues")
                         .HasColumnType("longtext");
 
-                    b.Property<Guid?>("ReporterId")
-                        .HasColumnType("char(36)");
-
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ReporterId");
-
-                    b.HasIndex("UserId");
+                    b.HasIndex("AefiReportId", "CreatedAt");
 
                     b.ToTable("AuditLogs");
                 });
@@ -339,8 +343,7 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
 
                     b.Property<string>("Value")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -509,6 +512,10 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("IdentityNumberIndex")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<string>("Institution")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -540,6 +547,9 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IdentityNumberIndex")
+                        .IsUnique();
+
                     b.HasIndex("MunicipalityId");
 
                     b.HasIndex("ProvinceId");
@@ -557,6 +567,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -1990,6 +2002,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -2131,12 +2145,22 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("char(36)");
+
                     b.Property<bool>("Revoked")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<DateTime>("SessionStartedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Token")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -2145,6 +2169,11 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("char(36)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 
@@ -2201,12 +2230,10 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("text");
 
                     b.Property<string>("FullName")
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Gender")
                         .IsRequired()
@@ -2228,12 +2255,10 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("PhoneNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ProfessionalLicense")
-                        .HasMaxLength(30)
-                        .HasColumnType("varchar(30)");
+                        .HasColumnType("text");
 
                     b.Property<int?>("ProvinceId")
                         .HasColumnType("int");
@@ -2450,45 +2475,42 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("char(36)");
 
                     b.Property<string>("Address")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Allergies")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("CurrentMedications")
-                        .HasMaxLength(250)
-                        .HasColumnType("varchar(250)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("text");
 
                     b.Property<string>("FullName")
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Gender")
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("IdentityNumberIndex")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
                     b.Property<bool?>("IsPregnant")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("MedicalHistory")
-                        .HasMaxLength(400)
-                        .HasColumnType("varchar(400)");
+                        .HasColumnType("text");
 
                     b.Property<int?>("MunicipalityId")
                         .HasColumnType("int");
 
                     b.Property<string>("PhoneNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("text");
 
                     b.Property<int?>("ProvinceId")
                         .HasColumnType("int");
@@ -2500,6 +2522,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IdentityNumberIndex");
 
                     b.HasIndex("MunicipalityId");
 
@@ -2670,6 +2694,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
                     b.Property<string>("ClaimType")
                         .HasColumnType("longtext");
 
@@ -2691,6 +2717,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ClaimType")
                         .HasColumnType("longtext");
@@ -2830,21 +2858,6 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                     b.Navigation("SectionResponsible");
                 });
 
-            modelBuilder.Entity("Finlay.PharmaVigilance.Domain.Entities.AuditLog", b =>
-                {
-                    b.HasOne("Finlay.PharmaVigilance.Domain.Entities.Reporter", "Reporter")
-                        .WithMany()
-                        .HasForeignKey("ReporterId");
-
-                    b.HasOne("Finlay.PharmaVigilance.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId");
-
-                    b.Navigation("Reporter");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Finlay.PharmaVigilance.Domain.Entities.DataContribution", b =>
                 {
                     b.HasOne("Finlay.PharmaVigilance.Domain.Entities.AefiReport", "AefiReport")
@@ -2945,14 +2958,10 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
 
                             b1.Property<string>("Value")
                                 .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("varchar(20)")
+                                .HasColumnType("text")
                                 .HasColumnName("IdentityNumber");
 
                             b1.HasKey("MedicalReviewerId");
-
-                            b1.HasIndex("Value")
-                                .IsUnique();
 
                             b1.ToTable("MedicalReviewers");
 
@@ -3089,13 +3098,10 @@ namespace Finlay.PharmaVigilance.Infrastructure.Migrations
                                 .HasColumnType("char(36)");
 
                             b1.Property<string>("Value")
-                                .HasMaxLength(20)
-                                .HasColumnType("varchar(20)")
+                                .HasColumnType("text")
                                 .HasColumnName("IdentityNumber");
 
                             b1.HasKey("VaccinatedSubjectId");
-
-                            b1.HasIndex("Value");
 
                             b1.ToTable("VaccinatedSubjects");
 

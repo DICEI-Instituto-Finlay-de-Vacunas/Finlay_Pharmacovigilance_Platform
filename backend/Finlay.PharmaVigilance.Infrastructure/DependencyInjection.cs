@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Http;
 using System.Text.Json;
 using Finlay.PharmaVigilance.Application.Repository;
 using Finlay.PharmaVigilance.Application.IServices;
+using Finlay.PharmaVigilance.Application.IServices.Common;
 using Finlay.PharmaVigilance.Infrastructure.Email;
 using Finlay.PharmaVigilance.Infrastructure.BackgroundServices;
 using Finlay.PharmaVigilance.Infrastructure.Encryption;
@@ -40,13 +41,18 @@ public static class DependencyInjection
     {
 
         // Database Configuration
-        var connectionString = configuration.GetConnectionString("AppDbConnectionString");
+        var connection = new MySqlConnector.MySqlConnectionStringBuilder(configuration.GetConnectionString("AppDbConnectionString") ?? "");
+        // To a database on another site, always encrypted: the default would accept going without it.
+        if (connection.SslMode == MySqlConnector.MySqlSslMode.Preferred && connection.Server.Contains('.') && connection.Server != "127.0.0.1")
+            connection.SslMode = MySqlConnector.MySqlSslMode.Required;
+        var connectionString = connection.ConnectionString;
 
         // Fixed on purpose: asking the server would need it to be up before the API, and the lowest
         // version keeps the queries valid both on MySQL 8 and on TiDB.
         var serverVersion = ServerVersion.Parse(configuration["Database:ServerVersion"] ?? "8.0.11-mysql");
 
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<IAuditTrail, AuditTrail>();
 
         services.AddDbContext<FinlayDbContext>((serviceProvider, options) =>
                 {
@@ -67,16 +73,19 @@ public static class DependencyInjection
         services.AddIdentity<User, Role>(options =>
                 {
                     options.User.RequireUniqueEmail = true;
-
                     options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+                    options.Password.RequiredLength = 10;
+                    options.Password.RequiredUniqueChars = 5;
+                    options.Lockout.MaxFailedAccessAttempts = 10;
+                    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                    options.Tokens.PasswordResetTokenProvider = AccountLinkTokenProvider.Name;
                 })
-               .AddEntityFrameworkStores<FinlayDbContext>() // Configures EF for Identity
-               .AddDefaultTokenProviders(); // Adds default token providers for things like password reset
+               .AddEntityFrameworkStores<FinlayDbContext>()
+               .AddErrorDescriber<SpanishIdentityErrors>()
+               .AddPasswordValidator<PasswordRules>()
+               .AddTokenProvider<AccountLinkTokenProvider>(AccountLinkTokenProvider.Name);
 
-        services.Configure<PasswordHasherOptions>(options =>
-        {
-            options.IterationCount = 600000;
-        });
+        services.Configure<PasswordHasherOptions>(options => options.IterationCount = 600_000);
 
 
         // Authentication and Authorization
@@ -126,7 +135,8 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IMedicalAssignmentRepository, MedicalAssignmentRepository>();
         services.AddScoped<IReportDuplicateRepository, ReportDuplicateRepository>();
-        services.AddScoped<IEncryptionService, EncryptionService>();
+        services.AddSingleton<EncryptionService>();
+        services.AddSingleton<IEncryptionService>(p => p.GetRequiredService<EncryptionService>());
 
 
         //Register a service of type IHostedService in the dependency container
@@ -173,11 +183,24 @@ public static class DependencyInjection
                         ValidIssuer = jwtSettings.Issuer,
                         ValidAudience = jwtSettings.Audience,
                         IssuerSigningKey = new SymmetricSecurityKey(
-                            System.Text.Encoding.UTF8.GetBytes(jwtSettings.Secret))
+                            System.Text.Encoding.UTF8.GetBytes(jwtSettings.Secret)),
+                        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                        ClockSkew = TimeSpan.FromMinutes(1)
                     };
 
                     options.Events = new JwtBearerEvents
                     {
+                        // Signing out, a new password or deleting the account take effect at once.
+                        OnTokenValidated = async context =>
+                        {
+                            var open = Guid.TryParse(context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sid)?.Value
+                                    ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.Sid)?.Value, out var session)
+                                && await context.HttpContext.RequestServices.GetRequiredService<FinlayDbContext>()
+                                    .RefreshTokens.AnyAsync(t => t.FamilyId == session && !t.Revoked);
+                            if (!open)
+                                context.Fail("The session is over.");
+                        },
+
                         OnChallenge = async context =>
                         {
                             context.HandleResponse(); // evita el comportamiento default (302 redirect)

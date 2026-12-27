@@ -2,13 +2,11 @@ using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Finlay.PharmaVigilance.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("GeneralQuery")]
 [Authorize(Roles = "SectionResponsible")]
 public class MedicalReviewAssignmentController(IMedicalReviewAssignmentCommandService assignments) : ControllerBase
 {

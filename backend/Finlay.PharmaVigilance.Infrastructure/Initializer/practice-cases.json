@@ -1,0 +1,62 @@
+{
+  "firstMunicipality": 60,
+  "cases": [
+    {
+      "key": "faltan",
+      "person": "Lucía Ejemplo",
+      "ageMonths": 26,
+      "gender": "Female",
+      "events": ["Fiebre", "Llanto que no para"],
+      "narrative": "Desde anoche tiene fiebre y no para de llorar. No tengo la tarjeta a mano porque estamos sin luz.",
+      "receivedHoursAgo": 20,
+      "assignedTo": "medico"
+    },
+    {
+      "key": "grave",
+      "person": "Mateo Ejemplo",
+      "ageMonths": 48,
+      "gender": "Male",
+      "events": ["Fiebre"],
+      "warningSigns": ["Convulsión"],
+      "narrative": "Le dio una convulsión hace un rato y ya lo llevamos al policlínico. Escribo desde allí.",
+      "vaccine": "Vacuna ficticia B",
+      "vaccinatedDaysAgo": 1,
+      "receivedHoursAgo": 2,
+      "assignedTo": "medico"
+    },
+    {
+      "key": "repetido",
+      "person": "Daniela Ejemplo",
+      "ageMonths": 14,
+      "gender": "Female",
+      "events": ["Ronchas o picazón"],
+      "narrative": "Le salieron ronchas en los brazos.",
+      "vaccine": "Vacuna ficticia A",
+      "vaccinatedDaysAgo": 2,
+      "receivedHoursAgo": 26
+    },
+    {
+      "key": "repetido-otra-vez",
+      "person": "Daniela Ejemplo",
+      "ageMonths": 14,
+      "gender": "Female",
+      "events": ["Ronchas o picazón"],
+      "narrative": "Se fue la luz y no sé si el otro reporte llegó. Es por las ronchas de los brazos.",
+      "vaccine": "Vacuna ficticia A",
+      "vaccinatedDaysAgo": 2,
+      "receivedHoursAgo": 3
+    },
+    {
+      "key": "atrasado",
+      "person": "Andrés Ejemplo",
+      "ageMonths": 108,
+      "gender": "Male",
+      "events": ["Dolor de cabeza", "Decaimiento o sueño"],
+      "narrative": "Lleva dos días con dolor de cabeza y muy decaído.",
+      "vaccine": "Vacuna ficticia C",
+      "vaccinatedDaysAgo": 14,
+      "receivedHoursAgo": 264,
+      "assignedTo": "colega"
+    }
+  ]
+}

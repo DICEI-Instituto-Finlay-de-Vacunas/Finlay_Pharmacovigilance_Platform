@@ -35,5 +35,6 @@ Thumbs.db
 *.json
 !appsettings.json
 !appsettings.Production.json
+!practice-cases.json
 
 *.http

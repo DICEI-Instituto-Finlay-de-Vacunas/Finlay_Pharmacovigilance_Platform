@@ -14,7 +14,7 @@ This is the frontend application for the **Finlay PharmaVigilance** platform, a 
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or later)
+- [Node.js](https://nodejs.org/) (v22 or later)
 - [npm](https://www.npmjs.com/) (v9 or later)
 - [Git](https://git-scm.com/)
 
@@ -23,7 +23,7 @@ This is the frontend application for the **Finlay PharmaVigilance** platform, a 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/JabelResendiz/Finlay_Pharmacovigilance_Platform.git
+git clone https://github.com/DICEI-Instituto-Finlay-de-Vacunas/Finlay_Pharmacovigilance_Platform.git
 cd Finlay_Pharmacovigilance_Platform/frontend
 ```
 
@@ -37,11 +37,11 @@ Create a `.env` file in the root of the `frontend/` directory with the following
 VITE_API_BASE_URL=http://localhost:5137/api
 VITE_API_TIMEOUT=30000
 
-# reCAPTCHA (for bot protection)
-VITE_RECAPTCHA_SITE_KEY=your_recaptcha_site_key_here
+# Optional: without it, the server applies stricter limits
+VITE_FRIENDLYCAPTCHA_SITE_KEY=
 
-# FriendlyCaptcha (alternative bot protection)
-VITE_FRIENDLYCAPTCHA_SITE_KEY=your_friendlycaptcha_site_key_here
+# Optional: notice shown on every page of a pilot
+VITE_PILOT_NOTICE=
 ```
 
 ### 3. Install Dependencies

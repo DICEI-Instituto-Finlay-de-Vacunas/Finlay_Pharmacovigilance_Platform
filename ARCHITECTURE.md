@@ -37,7 +37,7 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 - **Data Access:** Entity Framework Core 8 + MySQL 8.0 (Pomelo provider)
 - **Patterns:** Generic Repository, Unit of Work with atomic batching
 - **Concurrency:** Optimistic locking via `RowVersion` tokens
-- **External Services:** Email (EmailJS), WhatsApp (OpenWA), Messaging (RabbitMQ + MassTransit)
+- **External Services:** Email (institutional SMTP or EmailJS), captcha (Friendly Captcha, optional)
 - **Audit & Logging:** Interceptor-based audit trail, Serilog structured logs
 
 ### Presentation Layer
@@ -146,118 +146,35 @@ When a medical reviewer completes an evaluation while a section head simultaneou
 
 ---
 
-## Asynchronous Communication & Messaging
+## Asynchronous Communication
 
 ### Problem
-Sending notifications (emails, WhatsApp) within the main request/response cycle introduces latency and potential failure propagation to users.
+Sending an email inside the request makes people wait and fail with it. A queue in memory, or in another service, loses or
+separates the notice from the report when the power goes.
 
-### Solution: Event-Driven Architecture with RabbitMQ
+### Solution: transactional outbox
+- `IEventBus` writes the notice in `OutboxMessages` with the same `SaveChanges` as the change that causes it: both are
+  stored or neither is.
+- `OutboxWorker` sends the pending ones with growing waits, up to six hours. It marks a notice only after sending it, so a
+  power cut can repeat an email but never lose one.
+- Notices hold identifiers. The address is looked up when they are sent and the text has no data of the patient.
+- Notices: new report and late review (municipal head), new assignment and account activation (reviewer).
 
-- **Event Bus:** `IEventBus` interface abstracts messaging; `MassTransitEventBus` concrete implementation
-- **Message Broker:** RabbitMQ decouples producers from consumers
-- **Events Published:**
-  - `NewAssignmentEvent` → triggers email/WhatsApp to reviewer
-  - `AssignmentExpiredEvent` → alerts section head of unfinished reviews
-  - `ReportConfirmationEvent` → confirms public submission
-
-- **Consumer Pattern:**
-  - Dedicated `IConsumer<T>` classes (e.g., `NewAssignmentConsumer`)
-  - Automatic retries with exponential backoff on failure
-  - Messages persist until successful processing or max retries exceeded
-
-- **Benefit:** Case of use returns immediately to user; operations complete in background without blocking API response
-
-### Notification Channels
-
-#### Email (EmailJS)
-- **Service:** EmailJS REST API (third-party SaaS)
-- **Rationale for MVP:** Free tier, no SMTP server setup required
-- **Migration Path:** Replaceable with institutional SMTP (university mail server)
-- **Templates:** Predefined templates; data interpolation handled server-side
-- **Status:** Dev/demo phase; production → institutional email infrastructure
-
-#### WhatsApp (OpenWA)
-- **Service:** OpenWA (open-source API) connecting to WhatsApp Web session
-- **Deployment:** Self-hosted intermediary server
-- **Rationale:** Reaches population without expensive official WhatsApp Business API verification
-- **Message Format:** Predefined templates with event-data interpolation
-- **Status:** Dev/demo phase; production → official WhatsApp Business API (Meta)
-
-#### Rate Limiting on Notifications
-- **No Per-User Quotas:** Current MVP assumes low volume (~dozens/day from operational events)
-- **Global Abuse Mitigation:** Handled by primary API rate limiter
-- **Future:** Implement per-channel throttling (e.g., max 5 SMS per number per day) in production
+### Email
+SMTP of the institution (`Email__Smtp__*`) or EmailJS. Without either, the notices wait and the same information is in the
+lists of the platform.
 
 ---
 
-## Audit & Observability
+## Working Without a Connection
 
-### Audit Trail (AuditLog Table)
-- **Interceptor Pattern:** `AuditInterceptor` hooks into Entity Framework Core `SaveChangesAsync()`
-- **Captures:**
-  - Entity type, operation (Create/Update/Delete), user ID, timestamp
-  - Previous and current values (JSON serialized)
-- **Atomic with Business Data:** Both audit entry and business change commit together or both rollback
-- **Use Case:** Regulatory compliance, forensic investigation, user accountability
-
-### Structured Logging (Serilog)
-- **Configuration:** Writes to console + rolling daily log files in `/logs/`
-- **Levels:** Debug, Information, Warning, Error
-- **Structure:** Logs include context (user ID, request ID, affected entity), not just free text
-- **Production Access:** Logs available without database access for rapid troubleshooting
-- **Note:** Does not replace audit table; logs are operational (ephemeral); audit is regulatory (persistent)
-
----
-
-## Data Integrity & Consistency
-
-### Notification Number Generation
-- **Format:** `AEFI-YYYYMMDD-XXXXXXXX` (8-char alphanumeric code)
-- **Random Source:** Cryptographic `RandomNumberGenerator` (not weak PRNG)
-- **Collision Probability:** ~1 in 2.8 trillion per day
-- **Database Safeguard:** Unique index on `NotificationNumber` ensures server restart or power loss cannot create duplicates
-- **Retry Logic:** On collision, system auto-regenerates and retries (statistically negligible)
-
-### Duplicate Detection
-- **Logic:** Compare subject identity number + vaccination dates + vaccines across historical reports
-- **Query Pattern:** Efficient indexed lookups; registered but not rejected (allows specialist review of related records)
-- **Storage:** `ReportDuplicate` junction table links related reports
-- **Use Case:** Supports investigative workflows where near-duplicates warrant expert judgment
-
-### Transaction Isolation
-- **Level:** MySQL REPEATABLE READ (default)
-- **Semantics:** Prevents dirty reads and non-repeatable reads within transaction
-- **Limitation:** Does not prevent lost updates (mitigated by optimistic locking on assignment rows)
-
----
-
-## API Design
-
-### REST Conventions
-- **Endpoints:** `/api/{resource}/{id}` following standard HTTP semantics
-- **Verbs:** POST (create), GET (read), PUT (update), DELETE (remove)
-- **Status Codes:** 201 (created), 200 (ok), 400 (validation error), 404 (not found), 409 (conflict), 500 (server error)
-
-### Request/Response Format
-- **Consistent Envelope:**
-  ```json
-  {
-    "message": "Operation description",
-    "data": { /* response payload */ }
-  }
-  ```
-- **Error Envelope:**
-  ```json
-  {
-    "message": "Error details",
-    "errors": { /* validation field errors */ }
-  }
-  ```
-
-### Documentation
-- **Swagger/OpenAPI:** Auto-generated from controller annotations and DTO properties
-- **Dev-Only Exposure:** Disabled in production to prevent API surface discovery by attackers
-- **Interactive Testing:** Allows developers to test endpoints directly from browser
+- The web app is installable and opens offline once visited (service worker, precached form and reviewer pages).
+- `src/app/offline/`: drafts and an outbox in IndexedDB. Every submission carries an idempotency key that was born with the
+  draft; the server stores each key once and answers a retry with the first result.
+- Network failures are retried when the connection returns, when the app opens and on request. Rejections are explained and
+  can be corrected without typing again.
+- A review sends the version of the report it was written against; if the report changed, the server answers 409.
+- What is kept on the device and for how long: [`0001-datos-en-el-telefono.md`](docs/decisiones/0001-datos-en-el-telefono.md).
 
 ---
 
@@ -266,23 +183,11 @@ Sending notifications (emails, WhatsApp) within the main request/response cycle 
 ### Development & Demonstration
 - **Backend:** Railway (containerized .NET API + MySQL database)
 - **Frontend:** Vercel (optimized React hosting + CDN)
-- **Message Broker:** Railway RabbitMQ instance
 - **Rationale:** Rapid iteration, remote team visibility, minimal operational overhead
 
-### Production Migration Path
-- **Infrastructure:** Self-hosted on IFV institutional servers
-- **Containerization:** Docker ensures consistency across environments
-- **Database:** Institutional MySQL server
-- **Messaging:** Self-hosted RabbitMQ or institutional message queue
-- **Email:** Institutional SMTP server (replacing EmailJS)
-- **WhatsApp:** Official WhatsApp Business API (replacing OpenWA)
-- **Security:** HTTPS with institutional certificates, firewall rules, VPN access for admins
-
-### Build & CI/CD
-- **VCS:** Git + GitHub (full commit history, distributed backups)
-- **Automated Builds:** GitHub Actions on push to main branch
-- **Testing:** Unit tests for validators, service logic; integration tests for repository layer
-- **Deployment:** Continuous deployment to Railway staging; manual promotion to production
+### Institutional server
+One machine with Docker Compose: web and API under one domain, and MySQL. See [`deploy/`](deploy/README.md) and the
+[open decision](docs/infraestructura/decision-servidor.md) about where it lives.
 
 ---
 
@@ -296,7 +201,7 @@ Sending notifications (emails, WhatsApp) within the main request/response cycle 
 | **Data Mapping** | AutoMapper | DTO projection, relationship navigation in SQL |
 | **Validation** | FluentValidation, System.ComponentModel.DataAnnotations | Business rule enforcement |
 | **Authentication** | ASP.NET Core Identity, JWT | User management, token-based auth |
-| **Messaging** | RabbitMQ, MassTransit | Asynchronous event processing |
+| **Notices** | Outbox table in MySQL, hosted worker | Survive restarts and power cuts |
 | **Email** | EmailJS | Transactional notifications (dev/demo) |
 | **WhatsApp** | OpenWA | Messaging notifications (dev/demo) |
 | **Logging** | Serilog | Structured logging, file rotation |
@@ -336,17 +241,10 @@ Sending notifications (emails, WhatsApp) within the main request/response cycle 
 - Testing simplicity: Mock queries and commands independently
 - Trade-off: Slight duplication of interfaces (acceptable for domain model scale)
 
-### Why RabbitMQ + MassTransit for Notifications?
-- Decouples primary operation from side effects
-- Automatic retry on transient failures
-- Horizontal scaling: Add consumer instances without code changes
-- Alternative Considered: HTTP webhooks (simpler but less reliable; requires external service uptime)
-
-### Why EmailJS + OpenWA for MVP?
-- **EmailJS:** No SMTP configuration, free tier, SaaS headache-free
-- **OpenWA:** Self-hosted WhatsApp without Meta business verification (faster MVP)
-- **Trade-off:** External dependency on EmailJS; proprietary OpenWA (risk of API breakage)
-- **Migration:** Clean service interfaces enable swap to institutional/official services
+### Why an outbox and not RabbitMQ?
+- One service less to install, watch and recover after a power cut.
+- The report and its notices cannot get separated.
+- Trade-off: it is meant for one API instance, which is enough for this platform.
 
 ---
 

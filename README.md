@@ -92,9 +92,10 @@ The IFV context is important because the solution is not only a data-entry appli
 
 - **Pattern:** Clean Architecture with CQRS and Repository/Unit of Work.
 - **Security:** JWT + refresh tokens, PBKDF2 hashing, row-level optimistic locking.
-- **Async:** RabbitMQ + MassTransit for notifications (email/WhatsApp).
+- **Notices:** stored in the database with the change that causes them and emailed from there, with retries.
+- **Offline:** installable web app with local drafts and an outbox; every submission carries an idempotency key.
 - **Database:** MySQL 8 with EF Core, Guid primary keys for security.
-- **Concurrency:** Optimistic locking via RowVersion; idempotency keys for report creation.
+- **Concurrency:** Optimistic locking; idempotency keys for reports and reviews.
 - **Observability:** Audit logs + Serilog structured logging.
 
 For a complete breakdown, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -135,10 +136,12 @@ Case classification and follow-up
 
 
 
-## 🚀 Deployment (pilot)
+## Deployment
 
-Free-tier pilot: React frontend on Cloudflare (Workers static assets) and the .NET API on Render with a managed MySQL.
-Step-by-step guide in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+- **One server** (web, API and database under one domain, with encrypted backups): [`deploy/README.md`](deploy/README.md).
+- **Online pilot**, for invented data only: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+- What a push to `main` publishes and how to go back:
+  [`publicar-y-volver-atras.md`](docs/infraestructura/publicar-y-volver-atras.md).
 
 ---
 
@@ -155,7 +158,8 @@ version; the projects that produced them are not in this repository, so they can
 ```text
 ├── compose.dev.yml   local copy with invented data
 ├── backend/          API (.NET 8, clean architecture) and its tests
-├── frontend/         web app (React, Vite)
+├── frontend/         web app (React, Vite); works offline
+├── deploy/           installation on one server, backups and the power cut test
 ├── finlay_client/    console client used to load sample data
 └── docs/             deployment, decisions, manuals
 ```
@@ -168,7 +172,6 @@ version; the projects that produced them are not in this repository, so they can
 - ASP.NET Core Web API
 - Entity Framework Core
 - MySQL
-- RabbitMQ
 - JWT authentication
 - Swagger / OpenAPI
 - Docker / Docker Compose
@@ -234,6 +237,16 @@ cd frontend && npm ci && VITE_API_BASE_URL=http://localhost:5137/api npm run dev
 ```bash
 cd backend && dotnet test
 ```
+
+```bash
+cd frontend && npm run typecheck && npm test
+```
+
+```bash
+cd frontend && npm run e2e
+```
+
+The last one needs the whole platform running (the first command of this section) and, once, `npx playwright install chromium`.
 
 The tests start a throwaway MySQL in Docker. To use one that is already running, set
 `TEST_MYSQL="server=127.0.0.1;port=3307;uid=root;pwd=ficticia;"`; each run creates and deletes its own database.

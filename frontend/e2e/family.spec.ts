@@ -185,8 +185,11 @@ test('la hoja de papel cabe en una cara y pregunta lo mismo en el mismo orden', 
   const text = await page.locator('main').innerText();
   const order = ['¿Qué le pasa?', '¿Qué vacuna le pusieron?', '¿A quién le pasó?'].map((t) => text.indexOf(t));
   expect(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1]))).toBe(true);
-  const pdf = await page.pdf({ preferCSSPageSize: true });
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+  const sides = async () => (await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g);
+  expect(await sides()).toHaveLength(1);
+  // Also in a pilot, which prints its notice above.
+  await page.evaluate(() => document.querySelector('main')!.insertAdjacentHTML('beforebegin', '<p style="height:6mm">PILOTO</p>'));
+  expect(await sides()).toHaveLength(1);
 });
 
 for (const path of ['/', '/report', '/como-se-hace', '/track-report', '/report/hoja', '/login'])

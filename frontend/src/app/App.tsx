@@ -54,7 +54,7 @@ function Layout() {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 print:bg-white">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-lg">Ir al contenido</a>
       {import.meta.env.VITE_PILOT_NOTICE && (
-        <p role="note" data-testid="pilot" className="sticky top-0 z-40 bg-[#7C2D12] px-4 py-2 text-center text-base font-bold text-white sm:text-lg print:static print:border-2 print:border-black print:bg-white print:text-black">{import.meta.env.VITE_PILOT_NOTICE}</p>
+        <p role="note" data-testid="pilot" className="sticky top-0 z-40 bg-[#7C2D12] px-4 py-2 text-center text-base font-bold text-white sm:text-lg print:static print:py-0 print:text-xs print:border print:border-black print:bg-white print:text-black">{import.meta.env.VITE_PILOT_NOTICE}</p>
       )}
       <Navigation />
       <UpdateNotice />

@@ -46,7 +46,7 @@ export default function PaperSheetPage() {
       <p className="mt-1 flex gap-4"><Line label="¿Toma alguna medicina?" /></p>
       <p className="mt-2 flex gap-4"><Line label="¿Es alérgico a algo?" /><Line label="¿Tiene alguna enfermedad?" /></p>
 
-      <div className="mt-5 border-2 border-black p-2">
+      <div className="mt-5 border-2 border-black p-2 print:mt-3">
         <p className="font-bold">Para el médico</p>
         <p className="mt-1 flex gap-4"><Line label="Recibida el:" /><Line label="Pasada a la plataforma, código:" /></p>
       </div>

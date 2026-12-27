@@ -58,4 +58,24 @@ El script no escribe nunca sobre una base que ya tenga tablas. Al terminar muest
 | Matar la API y MySQL con 328 avisos por enviar | 400 correos recibidos, ninguno perdido ni repetido |
 | Matar Docker entero y arrancarlo sin ninguna otra orden | En pie a los 8 segundos, con los 400 reportes |
 | Copia cifrada y restauración en una base vacía | 31 tablas con los mismos recuentos |
+| **Restauración completa de FV-05**, el 27 de diciembre de 2026 a las 01:24 (UTC), con 4800 reportes | Ver abajo |
 | Copia en otro **equipo** por SSH, y temporizador de systemd | **No probado**: aquí solo había una máquina. Sí se probó el segundo sitio como carpeta |
+
+### Restauración completa · 27 de diciembre de 2026
+
+| Paso | Duración | Resultado |
+| --- | --- | --- |
+| Hacer la copia cifrada y llevarla al segundo sitio (una carpeta) | 0,7 s | 4,6 MB |
+| Restaurarla en una base vacía | 2,6 s | 31 tablas y 71 504 filas, los mismos recuentos. El contenido de cada tabla es idéntico (`CHECKSUM TABLE`) |
+| Empezar de cero: base sin crear, restaurar y arrancar toda la plataforma | 23,6 s | Se entra con las mismas cuentas y se leen los datos cifrados |
+
+| Tabla | Filas | | Tabla | Filas |
+| --- | --- | --- | --- | --- |
+| Reportes | 4800 | | Avisos al jefe municipal | 4800 |
+| Personas vacunadas | 4800 | | Avisos por correo | 4860 |
+| Quien avisa | 4800 | | Asignaciones y evaluaciones | 60 y 60 |
+| Vacunaciones | 4800 | | Datos añadidos | 60 |
+| Síntomas de los reportes | 8800 | | Rastro | 33 430 |
+
+Dentro de la copia, ya abierta, no aparece ningún nombre, relato, alergia ni correo: van cifrados con otra clave. Para
+recuperarla hacen falta **las dos cosas**: la clave privada de las copias y el fichero `.env`.

@@ -5,7 +5,7 @@ source "$(dirname "$0")/comun.sh"
 read -rp "Usuario (sin espacios): " usuario
 read -rp "Correo: " correo
 read -rp "Teléfono: " telefono
-read -rsp "Contraseña (mínimo 6, con mayúscula, minúscula, número y signo): " clave; echo
+read -rsp "Contraseña (mínimo 10, con mayúscula, minúscula, número y signo): " clave; echo
 for dato in "$usuario" "$correo" "$telefono" "$clave"; do
   [ -n "$dato" ] || morir "no puede quedar nada vacío"
   [[ "$dato" != *[\"\\]* ]] || morir 'no use comillas dobles ni barras invertidas'

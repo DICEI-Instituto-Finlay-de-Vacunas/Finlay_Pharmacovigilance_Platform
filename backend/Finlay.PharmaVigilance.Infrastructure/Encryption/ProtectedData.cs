@@ -42,7 +42,13 @@ public static class ProtectedData
         total += await RewriteAsync(context, "Reporters", nameof(Reporter.IdentityNumberEncrypted), encrypt,
             value => encrypt ? crypto.Encrypt(crypto.DecryptOld(value)) : crypto.EncryptOld(crypto.Decrypt(value)), cancellationToken);
 
-        if (encrypt)
+        if (!encrypt)
+        {
+            // They are filled in again on the next start, perhaps with another key.
+            await context.VaccinatedSubjects.ExecuteUpdateAsync(s => s.SetProperty(x => x.IdentityNumberIndex, (string?)null), cancellationToken);
+            await context.MedicalReviewers.ExecuteUpdateAsync(s => s.SetProperty(x => x.IdentityNumberIndex, (string?)null), cancellationToken);
+        }
+        else
         {
             // Saving fills in the index (see FinlayDbContext).
             foreach (var subject in await context.VaccinatedSubjects.Where(s => s.IdentityNumberIndex == null && s.IdentityNumber != null).ToListAsync(cancellationToken))

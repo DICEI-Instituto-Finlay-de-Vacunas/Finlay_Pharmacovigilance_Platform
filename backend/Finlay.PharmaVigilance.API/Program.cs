@@ -15,6 +15,8 @@ builder.Host.UseSerilog((_, services, log) => log
     .MinimumLevel.Information()
     // The framework logs addresses with what was searched for and failed statements with their data.
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    // Nothing uses those keys: sessions and links have their own.
+    .MinimumLevel.Override("Microsoft.AspNetCore.DataProtection", LogEventLevel.Error)
     .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Fatal)
     .MinimumLevel.Override("System.Net.Http", LogEventLevel.Warning)

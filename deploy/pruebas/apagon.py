@@ -9,6 +9,7 @@ un aviso guardado por cada reporte.
     python3 pruebas/apagon.py http://localhost:8088 .env.prueba
 """
 import json, os, subprocess, sys, threading, time, urllib.error, urllib.request, uuid
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 URL, ENTORNO = sys.argv[1].rstrip("/"), sys.argv[2]
@@ -84,15 +85,15 @@ with ThreadPoolExecutor(TELEFONOS) as grupo:
 total = int(sql("select count(*) from AefiReport;")[0]) - antes
 claves = set(sql("select IdempotencyKey from AefiReport;"))
 codigos = dict(zip(*[iter(sql("select IdempotencyKey, NotificationNumber from AefiReport;"))] * 2))
-avisos = int(sql("select count(distinct o.Id) from OutboxMessages o join AefiReport r on json_unquote(json_extract(o.Payload,'$.ReportNumber'))=r.NotificationNumber where o.Type='ReportReceivedEvent' and r.Narrative='Texto inventado';")[0])
-todos = int(sql("select count(*) from AefiReport where Narrative='Texto inventado';")[0])
+avisos = Counter(sql("select json_unquote(json_extract(Payload,'$.ReportNumber')) from OutboxMessages where Type='ReportReceivedEvent';"))
+con_aviso = sum(avisos[codigo] == 1 for codigo in confirmados.values())
 
 print(f"\nEnviados {REPORTES} en {time.time() - inicio:.0f} s, con {reintentos} reintentos")
 comprobaciones = {
     "no falta ninguno": all(c in claves for c in confirmados) and len(confirmados) == REPORTES,
     "no se repite ninguno": total == REPORTES,
     "cada teléfono tiene el código que está guardado": all(codigos[c] == n for c, n in confirmados.items()),
-    f"un aviso guardado por reporte ({avisos} de {todos})": avisos == todos,
+    f"un aviso guardado por reporte ({con_aviso} de {REPORTES})": con_aviso == REPORTES,
 }
 for texto, bien in comprobaciones.items():
     print(("BIEN  " if bien else "MAL   ") + texto)

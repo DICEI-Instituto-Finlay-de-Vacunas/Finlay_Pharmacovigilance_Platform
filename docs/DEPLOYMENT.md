@@ -8,7 +8,7 @@ Arquitectura del piloto tal como está desplegada:
 ```text
 Navegador ──► Cloudflare Workers (static assets)     frontend React/Vite        gratis
      │
-     └──────► Railway (Docker, plan Trial → Free)    API ASP.NET Core 8         sin tarjeta
+     └──────► Railway (Docker, plan Trial → Free)    API ASP.NET Core 10        sin tarjeta
                     │
                     ├──► TiDB Cloud Starter            base de datos compatible con MySQL  gratis
                     ├──► Friendly Captcha (v2)         captcha del formulario público      gratis (no comercial)
@@ -88,15 +88,17 @@ frontend usa `VITE_API_TIMEOUT=60000`).
    | `Setup__AllowAdminRegistration` | `false` |
    | `ConnectionStrings__AppDbConnectionString` | cadena del paso 1 (secreto) |
    | `JwtSettings__Secret` | aleatorio, p. ej. `openssl rand -base64 48` (secreto) |
-   | `Encryption__AesKey`, `Encryption__BlindIndexKey` | dos `openssl rand -base64 32` distintos (secreto, **no cambiar nunca**) |
+   | `Encryption__AesKey`, `Encryption__BlindIndexKey` | dos `openssl rand -base64 32` distintos (secreto; para cambiarlas, [custodia de claves](infraestructura/custodia-claves.md)) |
    | `FriendlyCaptcha__SiteKey` / `FriendlyCaptcha__ApiKey` | site key (pública) / API key (secreto) |
    | `Email__EmailJS__ServiceId`, `UserId`, `HtmlTemplateId` | IDs de EmailJS (UserId = public key) |
    | `Email__EmailJS__AccessToken` | private key de EmailJS (secreto) |
-   | `Cors__AllowedOrigins` | URL del frontend, sin barra final |
+   | `Cors__AllowedOrigins` | URL del frontend, sin barra final. **Obligatoria:** ya no hay ninguna escrita en el código |
    | `Frontend__BaseUrl` | URL del frontend (enlaces de los correos) |
    | `DOTNET_gcServer` | `0` (menos RAM, menos crédito consumido) |
 
 4. Comprobar `https://<servicio>.up.railway.app/health` → `{"status":"healthy"}`.
+
+Si falta una clave, es débil o es de ejemplo, el servidor **no arranca** y el registro dice qué variable corregir.
 
 ## 4. Frontend en Cloudflare
 
@@ -118,8 +120,8 @@ URL de la API y la site key del captcha, así que no hacen falta variables de bu
    *Sin asignar*, donde el administrador lo ve y lo envía a quien toque.
 
 El cliente `finlay_client/` puede cargar datos de ejemplo, pero no lee argumentos: toma la URL de `finlay_client/.env`
-(`API_BASE_URL=https://<api>`, sin `/api`), ejecuta solo los seeds no comentados en `Program.cs` e inicia sesión con
-administradores de prueba con contraseña fija en el código. No usarlo contra un despliegue público sin borrar esos usuarios.
+(`API_BASE_URL=https://<api>`, sin `/api`), ejecuta solo los seeds no comentados en `Program.cs` y
+usa la contraseña de `SEED_PASSWORD`. No usarlo contra un despliegue público.
 
 ## 6. Limitaciones conocidas del piloto
 
@@ -128,7 +130,7 @@ administradores de prueba con contraseña fija en el código. No usarlo contra u
 - **Correos:** avisan al jefe municipal de un reporte nuevo o atrasado y al médico de una asignación. No llevan datos del
   paciente. Los pendientes están en la base de datos y sobreviven a un reinicio. El plan gratuito de EmailJS son 200 al mes.
 - **Cookies de terceros:** Safari (y navegadores que las bloquean) no envía la cookie de renovación; allí la sesión caduca a
-  los 60 minutos. En un servidor propio no ocurre, porque la web y la API comparten dominio.
-- **Logs** (`logs/`) en disco efímero: usar los de Railway.
-- **Límites generales de peticiones** (`RateLimitingMiddleware`) prácticamente ilimitados: ajustarlos antes de abrir el sistema.
+  los 30 minutos. En un servidor propio no ocurre, porque la web y la API comparten dominio.
+- **Registros:** los de Railway. No llevan datos personales.
+- **Rastro:** TiDB no admite el candado de la base; allí solo el programa impide cambiarlo.
 - Los planes gratuitos cambian: revisar las condiciones de cada proveedor.

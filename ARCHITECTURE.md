@@ -97,52 +97,22 @@ When a medical reviewer completes an evaluation while a section head simultaneou
 
 ## Security Architecture
 
-### Authentication: JWT with Refresh Tokens
-- **Access Token (JWT):**
-  - Short-lived (configurable minutes)
-  - Contains claims: user ID, username, role, issued-at (`jti`)
-  - Signed with HMAC-SHA256 (symmetric key)
-  - Stateless verification on every API call
-  
-- **Refresh Token:**
-  - Stored in HttpOnly cookies (immune to XSS JavaScript access)
-  - Persisted in database (`RefreshToken` table) with expiration
-  - Enables session renewal without re-authentication
-  - Invalidated on logout or password change
+What is protected and how it was checked: [`docs/seguridad/`](docs/seguridad/informe-2027-01.md).
 
-### Password Hashing
-- **Algorithm:** PBKDF2-SHA256 (RFC 2898)
-- **Configuration:** 600,000 iterations (exceeds OWASP minimum of 600k for production)
-- **Per-User Salt:** 128-bit random salt prevents rainbow table attacks
-- **Verification:** Constant-time comparison prevents timing attacks
-- **Implementation:** ASP.NET Core's `PasswordHasher` with custom iteration count
-
-### Token Generation & Verification
-- **Tokens for Account Activation:** 24-hour expiration; one-time use; encrypted via Data Protection API (AES-256-CBC + HMAC-SHA256)
-- **No Token Storage:** Validation occurs entirely server-side; expired tokens are implicitly rejected (no cleanup table)
-- **Security Stamp:** Regenerated on credential changes; invalidates all prior sessions/tokens
-
-### Authorization & Access Control
-- **Role-Based (RBAC):** Citizens, healthcare professionals, medical reviewers, section heads, administrators
-- **Implicit via JWT Role Claim:** Controllers/endpoints verify roles; no database lookups per request
-
-### Transport Security
-- **HTTPS:** Enforced in production; all credentials, tokens, and sensitive data encrypted in transit
-- **CORS:** Configured for frontend domain; prevents unauthorized cross-origin API access
-
-### Input Validation & Output Encoding
-- **Data Annotations:** Enforce schema constraints before database interaction
-- **Business Validators:** Cross-field and database-dependent rules (e.g., vaccine existence, date consistency)
-- **Error Responses:** Generic messages on auth failures prevent information disclosure
-
-### Rate Limiting
-- **Global Rate Limiter:** Middleware blocks IPs exceeding request thresholds
-- **Purpose:** Mitigate brute-force login attempts and automated scraping
-- **Scope:** Current MVP covers global abuse; per-user per-channel quotas deferred to production phase
-
-### CAPTCHA
-- **Status:** Design consideration for public report submission
-- **Current:** Not implemented in MVP; rate limiting provides first-level protection
+- **Access.** Everything needs a session unless an action says otherwise. The table of
+  [who may do what](docs/seguridad/accesos.md) is read by the tests: an action that is not in it fails the build.
+- **Sessions.** A 30-minute access token kept in memory and a refresh token in an HttpOnly cookie, stored as SHA-256. Each use
+  replaces it; using an old one again closes the session, except when the new one was never used (a lost answer). The access
+  token names its session, which is checked on every call, so signing out or a new password work at once.
+- **Accounts.** PBKDF2 with 600,000 iterations, a wait after ten failures, and signed single-use links to activate or recover.
+- **Data at rest.** Personal data is encrypted field by field (AES-256-GCM) by a value converter; the identity number has a
+  blind index. An encrypted field cannot be used in `WHERE`: compare it in memory within the reports of one reviewer or
+  municipality. A new field with personal data needs `.Protect(Crypto)` in `FinlayDbContext`.
+- **Trail.** `AuditInterceptor` records every change with it, `IAuditTrail` who opened a report. Nothing updates or deletes it.
+- **Limits.** Wide per address, narrow per account: [values and reasons](docs/seguridad/limites.md).
+- **Errors and log.** Only messages written by the platform reach the client. `SafeLogFormatter` never writes the text of an
+  exception, because it may carry data.
+- **Start-up.** Outside development `StartupChecks` refuses missing, weak or published keys.
 
 ---
 
@@ -182,7 +152,7 @@ lists of the platform.
 
 ### Development & Demonstration
 - **Backend:** Railway (containerized .NET API + MySQL database)
-- **Frontend:** Vercel (optimized React hosting + CDN)
+- **Frontend:** Cloudflare Workers
 - **Rationale:** Rapid iteration, remote team visibility, minimal operational overhead
 
 ### Institutional server
@@ -257,8 +227,8 @@ One machine with Docker Compose: web and API under one domain, and MySQL. See [`
 | **Availability** | Containerized, stateless API (horizontal scalable), managed infrastructure | ✓ MVP (Railway), Production-Ready Architecture |
 | **Performance** | Indexed queries, SQL projections, connection pooling, async I/O | ✓ Implemented |
 | **Concurrency Avoidance** | Optimistic locking, idempotency keys, event-driven async operations | ✓ Implemented |
-| **Rate Limiting** | Global IP-based throttling | ✓ Implemented (MVP), Per-User Planned |
-| **CAPTCHA** | Design ready, not MVP priority | ◐ Deferred |
+| **Rate Limiting** | Per person, per address and per account | ✓ Implemented |
+| **CAPTCHA** | Friendly Captcha at the moment of sending; stricter limits without it | ✓ Implemented |
 
 ---
 

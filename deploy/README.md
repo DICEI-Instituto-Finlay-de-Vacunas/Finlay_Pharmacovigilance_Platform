@@ -16,7 +16,7 @@ Crea `.env` con claves nuevas y dice qué guardar **fuera** del servidor. Antes 
 
 - `SITIO` y `URL_PUBLICA`: el dominio. Sin HTTPS la plataforma no funciona sin conexión, salvo en `localhost`.
 - `CERTIFICADO`: si la institución da los ficheros, póngalos en `certificados/` y quite el comentario de esa línea.
-- `SMTP_*`: el correo. `COPIAS_FUERA`: el segundo sitio de las copias.
+- `SMTP_*`: el correo. Exige conexión cifrada. `COPIAS_FUERA`: el segundo sitio de las copias.
 
 ```bash
 docker compose up --build -d --wait
@@ -67,9 +67,11 @@ docker compose ps
 docker compose logs --tail 100 api
 ```
 
+Si la API no arranca, ahí dice qué variable de `.env` hay que corregir. Los registros no llevan datos de personas.
+
 ## Probar un apagón
 
-Solo en una instalación de prueba con `DATOS_INVENTADOS=true` y los límites `LIMITE_REPORTES_HORA` altos:
+Solo en una instalación de prueba con `DATOS_INVENTADOS=true` y los límites `LIMITE_REPORTES_HORA`, `LIMITE_REPORTES_HORA_TOTAL` y `LIMITE_PETICIONES_MINUTO` altos:
 
 ```bash
 python3 pruebas/apagon.py http://localhost .env

@@ -139,6 +139,7 @@ Case classification and follow-up
 ## Deployment
 
 - **One server** (web, API and database under one domain, with encrypted backups): [`deploy/README.md`](deploy/README.md).
+- **Security**: what was checked and what is left, in [`docs/seguridad/`](docs/seguridad/informe-2027-01.md).
 - **Online pilot**, for invented data only: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 - What a push to `main` publishes and how to go back:
   [`publicar-y-volver-atras.md`](docs/infraestructura/publicar-y-volver-atras.md).

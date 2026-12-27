@@ -1,0 +1,10 @@
+[Unit]
+Description=Copia diaria de Farmacovigilancia
+
+[Timer]
+OnCalendar=*-*-* 02:40
+# Si a esa hora no había luz, la copia se hace en cuanto vuelve.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

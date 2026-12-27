@@ -9,3 +9,9 @@ issues.md
 # Browser tests
 test-results/
 playwright-report/
+
+# Server: keys, certificates and real settings
+deploy/.env*
+!deploy/.env.example
+deploy/claves/
+deploy/certificados/

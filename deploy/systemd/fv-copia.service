@@ -1,0 +1,12 @@
+[Unit]
+Description=Copia cifrada de Farmacovigilancia
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+# Cambie la ruta si el repositorio está en otra carpeta.
+ExecStart=/opt/farmacovigilancia/deploy/scripts/copia.sh
+# Si la base todavía está arrancando después de un apagón, se vuelve a intentar.
+Restart=on-failure
+RestartSec=5min

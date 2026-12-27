@@ -1,0 +1,84 @@
+# Farmacovigilancia en un solo servidor: web y API en el mismo dominio, y MySQL.
+# Guía: deploy/README.md. Los valores salen de deploy/.env, que nunca se sube al repositorio.
+name: farmacovigilancia
+
+x-comun: &comun
+  # Tras un apagón, Docker los levanta solos en cuanto arranca la máquina.
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  mysql:
+    <<: *comun
+    image: mysql:8.4
+    # Cada operación confirmada queda escrita en el disco antes de responder.
+    command: ["--innodb-flush-log-at-trx-commit=1", "--sync-binlog=1", "--innodb-buffer-pool-size=${MYSQL_MEMORIA:-512M}", "--binlog-expire-logs-seconds=604800"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta en deploy/.env}
+      MYSQL_DATABASE: farmacovigilancia
+      MYSQL_USER: farmacovigilancia
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta en deploy/.env}
+    volumes: [datos:/var/lib/mysql]
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      retries: 60
+
+  api:
+    <<: *comun
+    build: ../backend
+    image: farmacovigilancia-api:${VERSION:-local}
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__AppDbConnectionString: "server=mysql;database=farmacovigilancia;uid=farmacovigilancia;pwd=${MYSQL_PASSWORD};"
+      Database__AutoMigrate: "true"
+      JwtSettings__Secret: ${JWT_SECRET:?falta en deploy/.env}
+      Encryption__AesKey: ${ENCRYPTION_AES_KEY:?falta en deploy/.env}
+      Encryption__BlindIndexKey: ${ENCRYPTION_BLIND_KEY:?falta en deploy/.env}
+      # La web y la API comparten dominio: la sesión no depende de cookies de terceros.
+      Auth__CrossSiteCookies: "false"
+      Setup__AllowAdminRegistration: "false"
+      Frontend__BaseUrl: ${URL_PUBLICA:?falta en deploy/.env}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__From: ${SMTP_FROM:-}
+      FriendlyCaptcha__SiteKey: ${CAPTCHA_SITE_KEY:-}
+      FriendlyCaptcha__ApiKey: ${CAPTCHA_API_KEY:-}
+      Demo__Seed: ${DATOS_INVENTADOS:-false}
+      Demo__Password: ${DATOS_INVENTADOS_CLAVE:-}
+      Abuse__ReportsPerHour: ${LIMITE_REPORTES_HORA:-30}
+      Abuse__AllReportsPerHour: ${LIMITE_REPORTES_HORA_TOTAL:-600}
+      CUBA_TIME_ZONE: ${CUBA_TIME_ZONE:-}
+      DOTNET_gcServer: "0"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5137 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q healthy <&3"]
+      interval: 10s
+      retries: 30
+
+  web:
+    <<: *comun
+    build:
+      context: ../frontend
+      args:
+        VITE_FRIENDLYCAPTCHA_SITE_KEY: ${CAPTCHA_SITE_KEY:-}
+        VITE_PILOT_NOTICE: ${AVISO_PILOTO:-}
+    image: farmacovigilancia-web:${VERSION:-local}
+    depends_on: [api]
+    environment:
+      SITE_ADDRESS: ${SITIO:-:80}
+      TLS_DIRECTIVE: ${CERTIFICADO:-}
+    ports: ["${PUERTO_HTTP:-80}:80", "${PUERTO_HTTPS:-443}:443"]
+    volumes:
+      - ./certificados:/certs:ro
+      - caddy:/data
+
+volumes:
+  datos:
+  caddy:

@@ -1,15 +1,12 @@
 # Search for secrets, in CI and by hand: see docs/seguridad/dependencias-y-secretos.md
+# Only exact values, never "paths": with a path the tool skips the whole file.
 [extend]
 useDefault = true
 
 [[allowlists]]
 description = "Friendly Captcha site key: it is sent to every browser. The secret one lives only on the server"
-condition = "AND"
-paths = ['''^frontend/\.env\.production$''', '''/frontend/\.env\.production$''']
 regexes = ['''^FCM[A-Z0-9]+$''']
 
 [[allowlists]]
-description = "Two invented values of the tests: a wrong key and a wrong password. Only these texts, only there"
-condition = "AND"
-paths = ['''(^|/)backend/Finlay\.PharmaVigilance\.Tests/(AccessControl|Protection)Tests\.cs$''']
+description = "Two invented values of the tests: a wrong key and a wrong password"
 regexes = ['''^otra-clave-ficticia-0123456789-abcdefghij$''', '''^Clave-Escrita-Mal-1$''']

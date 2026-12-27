@@ -16,6 +16,7 @@ public class ReportListFilter
 {
     /// <summary>open, done, all; and for a municipal head also unassigned, assigned and late.</summary>
     public string? State { get; set; }
+    [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "Busque con menos letras.")]
     public string? Search { get; set; }
     public bool Urgent { get; set; }
     public string? VaccineName { get; set; }

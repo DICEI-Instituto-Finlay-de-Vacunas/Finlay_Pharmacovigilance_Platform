@@ -20,6 +20,7 @@ public class VaccineDto
     public DateTime? ApprovalDate { get; set; }
 
     [Required(ErrorMessage = "Target Pathology is required")]
+    [StringLength(130, ErrorMessage = "El nombre de la enfermedad es demasiado largo (máximo 130 letras).")]
     public string TargetPathology { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Manufacturer is required.")]

@@ -1,141 +1,101 @@
 using System.Net;
 using System.Text;
-using Microsoft.AspNetCore.Mvc.Controllers;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finlay.PharmaVigilance.Tests;
 
 /// <summary>
-/// One row per action of the API: who may call it. Adding an action without adding it here fails
-/// <see cref="Every_action_is_classified"/>, so nothing can be published without deciding its access.
+/// The rules are the table of docs/seguridad/accesos.md. Adding an action to the API without
+/// writing there who may use it fails <see cref="The_server_has_exactly_the_actions_of_the_table"/>.
+/// What each person may reach with the right role is in OwnershipTests.
 /// </summary>
 [Collection("api")]
 public class AccessControlTests(ApiFixture api)
 {
-    private const string Public = "public";
-    private const string Admin = "Admin";
-    private const string Head = "SectionResponsible";
-    private const string Reviewer = "MedicalReviewer";
+    private const string Anybody = "cualquiera";
 
-    private static readonly Dictionary<string, string> Accounts = new()
+    /// <summary>Name in the table, role in the server and an account with it.</summary>
+    private static readonly Dictionary<string, (string Role, string Account)> Roles = new()
     {
-        [Admin] = "admin.ficticio",
-        [Head] = "jefe.playa",
-        [Reviewer] = "medico1.playa",
+        ["Admin"] = ("Admin", "admin.ficticio"),
+        ["Jefe"] = ("SectionResponsible", "jefe.playa"),
+        ["Médico"] = ("MedicalReviewer", "medico1.playa"),
     };
 
-    private static readonly Dictionary<string, string> Rules = new()
+    private static readonly Dictionary<string, string> Rules =
+        Regex.Matches(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "accesos.md")), @"^\| `([A-Z]+ [^`]+)` \| ([^|]+) \|", RegexOptions.Multiline)
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
+
+    public static TheoryData<string> Protected() => new(Rules.Where(r => r.Value != Anybody).Select(r => r.Key));
+
+    private Dictionary<string, Endpoint> Actions() => api.App.Services.GetRequiredService<EndpointDataSource>().Endpoints
+        .OfType<RouteEndpoint>()
+        .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["ANY"])
+            .Select(m => (Name: $"{m} {e.RoutePattern.RawText}", Endpoint: (Endpoint)e)))
+        .ToDictionary(x => x.Name, x => x.Endpoint);
+
+    [Fact]
+    public void The_server_has_exactly_the_actions_of_the_table()
     {
-        ["POST api/Authentication/login"] = Public,
-        ["POST api/Authentication/register/admins"] = Public, // closed by configuration, see below
-        ["POST api/Authentication/complete-registration"] = Public,
-        ["POST api/Authentication/refresh"] = Public,
-        ["POST api/Authentication/logout"] = Public,
-        ["POST api/Report/createPublic"] = Public,
-        ["GET api/Report/get-report"] = Public, // only the status, see ReportTests
-        ["POST api/Report/complement"] = Public, // only with the key of the phone that sent it
-        ["GET api/GetCatalog/vaccines/actives"] = Public,
-        ["GET api/GetCatalog/symptoms/actives"] = Public,
-        ["GET api/VaccinationCenter/getByMunicipality"] = Public,
-        ["GET api/Lot/getByVaccine"] = Public,
-
-        ["GET api/User"] = Admin,
-        ["GET api/User/{userId:Guid}"] = Admin,
-        ["GET api/User/search/{userName}"] = Admin,
-        ["DELETE api/User/{userId:Guid}"] = Admin,
-        ["POST api/SectionResponsible/register"] = Admin,
-        ["GET api/SectionResponsible/GetAll"] = Admin,
-        ["GET api/SectionResponsible/searchbymunicipality"] = Admin,
-        ["POST api/VaccinationCenter/register"] = Admin,
-        ["POST api/Lot/register"] = Admin,
-        ["GET api/Manufacturer"] = Admin,
-        ["POST api/Catalog/register/symptom"] = Admin,
-        ["POST api/Catalog/register/vaccine"] = Admin,
-        ["POST api/Catalog/updateStatus/symptom"] = Admin,
-        ["POST api/Catalog/updateStatus/vaccine"] = Admin,
-        ["DELETE api/Catalog"] = Admin,
-        ["GET api/GetCatalog/vaccine"] = Admin,
-        ["GET api/GetCatalog/symptom"] = Admin,
-        ["GET api/GetCatalog/finlayVaccines"] = Admin,
-        ["GET api/AdminDashboard/report"] = Admin,
-        ["GET api/AdminDashboard/performance"] = Admin,
-        ["GET api/AdminDashboard/vaccines"] = Admin,
-        ["GET api/Report/unassigned"] = Admin,
-        ["POST api/Report/{reportId:guid}/route"] = Admin,
-        ["GET api/Report/admin/summary"] = Admin,
-        ["GET api/Report/admin/detail"] = Admin,
-        ["DELETE api/MedicalReview"] = Admin,
-
-        ["POST api/MedicalReviewer/register"] = Head,
-        ["GET api/MedicalReviewer/by-current-user-municipality"] = Head,
-        ["GET api/MedicalReviewer/summary"] = Head,
-        ["GET api/VaccinationCenter/getBySectionResponsible"] = Head,
-        ["POST api/MedicalReviewer/{medicalReviewerId:guid}/activation-link"] = Head,
-        ["GET api/Report/municipal"] = Head,
-        ["GET api/Report/municipal/{reportId:guid}"] = Head,
-        ["POST api/MedicalReviewAssignment/create"] = Head,
-        ["POST api/MedicalReviewAssignment/reassigned"] = Head,
-        ["DELETE api/MedicalReviewAssignment/delete"] = Head,
-        ["POST api/ReportDuplicate/{id}/resolve"] = Head,
-        ["GET api/ReportDuplicate/pending"] = Head,
-        ["GET api/ReportDuplicate/{id}"] = Head,
-        ["GET api/MunicipalDashboard/overview"] = Head,
-        ["GET api/MunicipalDashboard/doctors-performance"] = Head,
-        ["GET api/MunicipalDashboard/stats_municipal"] = Head,
-
-        ["GET api/Report/reviewer"] = Reviewer,
-        ["GET api/Report/reviewer/{reportId:guid}"] = Reviewer,
-        ["POST api/Report/staff"] = Reviewer,
-        ["POST api/MedicalReview"] = Reviewer,
-    };
-
-    public static TheoryData<string, string> Protected()
-    {
-        var data = new TheoryData<string, string>();
-        foreach (var (action, rule) in Rules.Where(r => r.Value != Public))
-            data.Add(action, rule);
-        return data;
+        Assert.All(Rules.Values, who => Assert.True(who == Anybody || Roles.ContainsKey(who), $"Rol desconocido en la tabla: {who}"));
+        Assert.Empty(Actions().Keys.Except(Rules.Keys));
+        Assert.Empty(Rules.Keys.Except(Actions().Keys));
     }
 
     [Fact]
-    public void Every_action_is_classified()
+    public void Each_action_declares_the_role_of_the_table_and_no_other()
     {
-        var actions = api.App.Services.GetRequiredService<EndpointDataSource>().Endpoints
-            .OfType<RouteEndpoint>()
-            .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>() != null)
-            .SelectMany(e => e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods
-                .Select(m => $"{m} {e.RoutePattern.RawText}"))
-            .ToHashSet();
-
-        Assert.Empty(actions.Except(Rules.Keys));
-        Assert.Empty(Rules.Keys.Except(actions));
-    }
-
-    [Theory, MemberData(nameof(Protected))]
-    public async Task Without_session_is_401(string action, string rule)
-    {
-        Assert.NotEqual(Public, rule);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(api.Anonymous(), action)).StatusCode);
-    }
-
-    [Theory, MemberData(nameof(Protected))]
-    public async Task With_any_other_role_is_403(string action, string rule)
-    {
-        foreach (var other in Accounts.Where(a => !rule.Split(',').Contains(a.Key)))
-            Assert.Equal(HttpStatusCode.Forbidden, (await Call(await api.As(other.Value), action)).StatusCode);
-    }
-
-    [Theory, MemberData(nameof(Protected))]
-    public async Task With_the_right_role_gets_through(string action, string rule)
-    {
-        foreach (var role in rule.Split(','))
+        foreach (var (name, endpoint) in Actions())
         {
-            var response = await Call(await api.As(Accounts[role]), action);
+            var open = endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+            Assert.True(open == (Rules[name] == Anybody), $"{name}: abierta en el servidor = {open}");
+            if (!open)
+                Assert.Equal([Roles[Rules[name]].Role], endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(a => a.Roles).Distinct());
+        }
+    }
+
+    [Theory, MemberData(nameof(Protected))]
+    public async Task Only_the_role_of_the_table_gets_through(string action)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(api.Anonymous(), action)).StatusCode);
+
+        foreach (var (role, (_, account)) in Roles)
+        {
+            var response = await Call(await api.As(account), action);
+            if (role != Rules[action])
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+                continue;
+            }
             Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
             Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
-            Assert.True((int)response.StatusCode < 500, $"{action} answered {(int)response.StatusCode}");
+            Assert.True((int)response.StatusCode < 500, $"{action} contestó {(int)response.StatusCode}");
         }
+    }
+
+    [Theory, MemberData(nameof(Protected))]
+    public async Task A_session_that_is_over_or_forged_does_not_get_through(string action)
+    {
+        var (role, account) = Roles[Rules[action]];
+        var (userId, session) = await api.SessionOf(account);
+
+        // The same data is accepted when everything is right: what stops the others is what is wrong in them.
+        var valid = Tokens.Create(userId, account, role, session);
+        Assert.NotEqual(HttpStatusCode.Unauthorized, (await Call(api.With(valid), action)).StatusCode);
+
+        foreach (var (what, token) in new Dictionary<string, string>
+        {
+            ["caducado"] = Tokens.Create(userId, account, role, session, minutes: -5),
+            ["firmado con otra clave"] = Tokens.Create(userId, account, role, session, secret: "otra-clave-ficticia-0123456789-abcdefghij"),
+            ["sin firma"] = Tokens.Unsigned(valid),
+            ["de una sesión que no existe"] = Tokens.Create(userId, account, role, Guid.NewGuid()),
+            ["de otra plataforma"] = Tokens.Create(userId, account, role, session, issuer: "otra"),
+        })
+            Assert.True(HttpStatusCode.Unauthorized == (await Call(api.With(token), action)).StatusCode, $"{action} aceptó un pase {what}");
     }
 
     [Fact]
@@ -159,8 +119,7 @@ public class AccessControlTests(ApiFixture api)
     {
         var parts = action.Split(' ');
         var none = Guid.NewGuid().ToString();
-        var path = "/" + parts[1]
-            .Replace("{userId:Guid}", none).Replace("{id}", none).Replace("{reportId:guid}", none).Replace("{medicalReviewerId:guid}", none).Replace("{userName}", "nadie")
+        var path = "/" + Regex.Replace(parts[1], @"\{\w+(:\w+)?\}", none)
             + $"?pageNumber=1&pageSize=5&reportId={none}&id={none}&assignmentId={none}&vaccineId={none}"
             + $"&symptomId={none}&municipalityId=10&isActive=true";
         var request = new HttpRequestMessage(new HttpMethod(parts[0]), path);

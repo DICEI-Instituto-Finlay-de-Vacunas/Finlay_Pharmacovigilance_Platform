@@ -72,6 +72,84 @@ public class OwnershipTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_municipal_head_cannot_use_reviewers_of_another_municipality_nor_take_reports_of_it()
+    {
+        var mine = await Reports.Send(api);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Reports.Assign(api, mine.Id, "jefe.playa", "medico1.matanzas")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Reports.Assign(api, mine.Id, "jefe.matanzas", "medico1.matanzas", "reassigned")).StatusCode);
+
+        var theirs = await api.Db(db => db.MedicalReviewers.Where(r => r.User.UserName == "medico1.playa").Select(r => r.Id).SingleAsync());
+        var outsider = await api.As("jefe.matanzas");
+        foreach (var link in new[] { "activation-link", "recovery-link" })
+            Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsync($"/api/MedicalReviewer/{theirs}/{link}", null)).StatusCode);
+        Assert.DoesNotContain("medico1.playa", await outsider.GetStringAsync("/api/MedicalReviewer/summary"));
+        Assert.DoesNotContain("medico1.playa", await outsider.GetStringAsync("/api/MedicalReviewer/by-current-user-municipality?pageNumber=1&pageSize=200"));
+    }
+
+    [Fact]
+    public async Task A_reviewer_who_lost_the_report_no_longer_sees_it()
+    {
+        var report = await Reports.SendMinimal(api);
+        await Reports.Assign(api, report.Id);
+        var first = await api.As("medico1.playa");
+        Assert.Equal(HttpStatusCode.OK, (await first.GetAsync($"/api/Report/reviewer/{report.Id}")).StatusCode);
+
+        await Reports.Assign(api, report.Id, reviewer: "medico2.playa", action: "reassigned");
+        Assert.Equal(HttpStatusCode.NotFound, (await first.GetAsync($"/api/Report/reviewer/{report.Id}")).StatusCode);
+        Assert.DoesNotContain(report.Id.ToString(), await first.GetStringAsync("/api/Report/reviewer?state=all&pageNumber=1&pageSize=200"));
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_closes_it_at_once_and_the_trail_remembers_who_it_was()
+    {
+        var admin = await api.As("admin.ficticio");
+        var head = new { userName = "jefe.breve", email = "jefe.breve@ejemplo.test", phoneNumber = "50000000", password = "Frase-Larga-De-Prueba-9", provinceId = 5, municipalityId = 9 };
+        var register = await admin.PostAsJsonAsync("/api/SectionResponsible/register", head);
+        Assert.True(register.IsSuccessStatusCode, await register.Content.ReadAsStringAsync());
+        var login = await api.Anonymous().PostAsJsonAsync("/api/Authentication/login", new { head.email, head.password });
+        var client = api.With((await login.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("accessToken").GetString()!);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/MunicipalDashboard/overview")).StatusCode);
+
+        var id = await api.Db(db => db.Users.Where(u => u.UserName == head.userName).Select(u => u.Id).SingleAsync());
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/User/{id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/MunicipalDashboard/overview")).StatusCode);
+        Assert.Equal(1, await api.Db(db => db.AuditLogs.CountAsync(a => a.UserId == id && a.UserName == head.userName && a.Action == "SignedIn")));
+        Assert.Equal(1, await api.Db(db => db.AuditLogs.CountAsync(a => a.EntityId == id && a.UserName == "admin.ficticio" && a.Action == "AccountDeleted")));
+
+        // Whoever has work of their own cannot disappear.
+        var busy = await api.Db(db => db.Users.Where(u => u.UserName == "jefe.playa").Select(u => u.Id).SingleAsync());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/User/{busy}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Catalogs_are_stored_as_they_were_written()
+    {
+        var admin = await api.As("admin.ficticio");
+        async Task Post(string url, object body)
+        {
+            var response = await admin.PostAsJsonAsync(url, body);
+            Assert.True(response.IsSuccessStatusCode, $"{url}: {await response.Content.ReadAsStringAsync()}");
+        }
+        await Post("/api/Catalog/register/symptom", new { name = "Síntoma inventado", category = "Prueba", isActive = true, description = "Texto" });
+        await Post("/api/Catalog/register/vaccine", new
+        {
+            name = "Vacuna inventada", type = "Conjugate", isActive = true, targetPathology = "Nada", description = "Texto", approvalDate = "2020-01-02",
+            manufacturerDto = new { name = "Fabricante inventado", isNew = true, country = "Cuba" }
+        });
+        var vaccine = await api.Db(db => db.Vaccines.Include(v => v.Manufacturer).SingleAsync(v => v.Name == "Vacuna inventada"));
+        await Post("/api/Lot/register", new { lotNumber = "INV-1", vaccineId = vaccine.Id });
+        await Post("/api/VaccinationCenter/register", new { name = "Centro inventado", address = "Calle 1", provinceId = 5, municipalityId = 10 });
+
+        Assert.Equal(("Nada", "Fabricante inventado", "Cuba", new DateTime(2020, 1, 2)),
+            (vaccine.TargetPathology, vaccine.Manufacturer!.Name, vaccine.Manufacturer.Country, vaccine.ApprovalDate));
+        Assert.Equal("Prueba", await api.Db(db => db.Symptoms.Where(s => s.Name == "Síntoma inventado").Select(s => s.Category).SingleAsync()));
+        Assert.Equal(vaccine.Id, await api.Db(db => db.Lots.Where(l => l.LotNumber == "INV-1").Select(l => l.VaccineId).SingleAsync()));
+        Assert.Equal(10, await api.Db(db => db.VaccinationCenters.Where(c => c.Name == "Centro inventado").Select(c => c.MunicipalityId).SingleAsync()));
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/Lot/register", new { lotNumber = "INV-1", vaccineId = vaccine.Id })).StatusCode);
+    }
+
+    [Fact]
     public async Task A_new_reviewer_can_only_sign_in_after_activating_the_account()
     {
         var head = await api.As("jefe.playa");

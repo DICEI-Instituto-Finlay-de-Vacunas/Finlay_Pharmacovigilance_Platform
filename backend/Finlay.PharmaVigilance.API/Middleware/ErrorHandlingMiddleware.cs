@@ -1,5 +1,7 @@
 using Finlay.PharmaVigilance.Application.Common;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace Finlay.PharmaVigilance.Api.Middleware;
 
@@ -36,6 +38,10 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             BadHttpRequestException bad => (bad.StatusCode, "BadRequest"),
             KeyNotFoundException when ours => (StatusCodes.Status404NotFound, "NotFound"),
+            // MySQL "Data too long": a text longer than its place that no other check caught.
+            DbUpdateException { InnerException: MySqlException { Number: 1406 } } => (StatusCodes.Status400BadRequest, "ValidationError"),
+            // "Cannot delete a parent row": it is used by other data.
+            DbUpdateException { InnerException: MySqlException { Number: 1451 } } => (StatusCodes.Status409Conflict, "Conflict"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
             ArgumentException when ours => (StatusCodes.Status400BadRequest, "ValidationError"),
             InvalidOperationException when ours => (StatusCodes.Status400BadRequest, "OperationError"),
@@ -48,6 +54,8 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => "Lo que envía es demasiado grande.",
             BadHttpRequestException => "El servidor no entendió la petición.",
+            DbUpdateException when status == 409 => "Hay otros datos que lo usan y no se puede borrar.",
+            DbUpdateException when status == 400 => "Hay un texto demasiado largo.",
             _ when status < 500 => exception.Message,
             _ => "Algo falló en el servidor. Vuelva a intentarlo en unos minutos."
         };

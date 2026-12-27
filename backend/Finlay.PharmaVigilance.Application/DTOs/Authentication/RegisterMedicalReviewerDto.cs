@@ -10,9 +10,11 @@ public class RegisterMedicalReviewerDto : RegisterUserBaseDto
     /// Health area where the Medical Reviewer works.
     /// </summary>
     [Required(ErrorMessage = "Institution is required")]
+    [StringLength(100, ErrorMessage = "El nombre de la institución es demasiado largo.")]
     public string Institution { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Professional License is required")]
+    [StringLength(20, ErrorMessage = "Revise el registro profesional.")]
     public string ProfessionalLicense { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Identity number is required.")]

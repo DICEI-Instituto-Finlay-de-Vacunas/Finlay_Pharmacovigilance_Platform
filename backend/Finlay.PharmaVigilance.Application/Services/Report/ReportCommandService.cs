@@ -165,9 +165,9 @@ public class ReportCommandService(
         };
 
         // There is always a vaccination and an event to work on, even if all is still to be found out.
-        foreach (var v in dto.Vaccinations.DefaultIfEmpty(new VaccinationDto()))
+        foreach (var v in dto.Vaccinations.OfType<VaccinationDto>().DefaultIfEmpty(new VaccinationDto()))
             report.Vaccinations.Add(await BuildVaccinationAsync(v));
-        foreach (var e in dto.AdverseEvents.DefaultIfEmpty(new AdverseEventDto()))
+        foreach (var e in dto.AdverseEvents.OfType<AdverseEventDto>().DefaultIfEmpty(new AdverseEventDto()))
             report.AdverseEvents.Add(await BuildEventAsync(e));
 
         return report;

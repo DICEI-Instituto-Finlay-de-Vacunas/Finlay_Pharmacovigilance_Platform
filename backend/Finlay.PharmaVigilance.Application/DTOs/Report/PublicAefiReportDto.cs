@@ -9,9 +9,11 @@ namespace Finlay.PharmaVigilance.Application.DTO;
 /// </summary>
 public class PublicAefiReportDto
 {
+    [StringLength(20_000)]
     public string? Token { get; set; }
 
     /// <summary>Hidden from people in the form; only automatic senders fill it.</summary>
+    [StringLength(500)]
     public string? Website { get; set; }
 
     /// <summary>When it was written on the phone, which may be long before it is sent.</summary>
@@ -149,9 +151,9 @@ public class AdverseEventDto
 /// <summary>One field added after sending. Target: "subject", "reporter", "vaccination:{id}" or "event:{id}".</summary>
 public class FieldValueDto
 {
-    [Required]
+    [Required, StringLength(60)]
     public string Target { get; set; } = null!;
-    [Required]
+    [Required, StringLength(60)]
     public string Field { get; set; } = null!;
     [Required, StringLength(2000, ErrorMessage = "El texto es demasiado largo.")]
     public string Value { get; set; } = null!;

@@ -16,15 +16,18 @@ public class ReportDuplicateService : IReportDuplicateService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IReportDuplicateRepository _reportDuplicate;
     private readonly IUserContextService _userContextService;
+    private readonly IAuditTrail _trail;
 
     public ReportDuplicateService(
         IUnitOfWork unitOfWork,
         IUserContextService userContextService,
+        IAuditTrail trail,
         IReportDuplicateRepository reportDuplicateRepository
     )
     {
         _unitOfWork = unitOfWork;
         _userContextService = userContextService;
+        _trail = trail;
         _reportDuplicate = reportDuplicateRepository;
     }
 
@@ -125,7 +128,9 @@ public class ReportDuplicateService : IReportDuplicateService
         if (!belongsToMunicipality)
             throw new KeyNotFoundException("Duplicate not found.");
 
-        return await _reportDuplicate.GetDetailByIdAsync(id);
+        var detail = await _reportDuplicate.GetDetailByIdAsync(id);
+        await _trail.ViewedAsync(detail.AefiReportOriginal.Id, detail.AefiReportCopy.Id);
+        return detail;
     }
 
 }

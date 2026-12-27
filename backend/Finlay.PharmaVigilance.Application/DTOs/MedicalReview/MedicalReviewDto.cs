@@ -25,7 +25,7 @@ public class MedicalReviewDto
     public List<FieldValueDto> Completions { get; set; } = new();
 
     [Required(ErrorMessage = "Falta evaluar los síntomas.")]
-    [MinLength(1, ErrorMessage = "Falta evaluar los síntomas.")]
+    [MinLength(1, ErrorMessage = "Falta evaluar los síntomas."), MaxLength(30)]
     public List<ClinicalMedicalReviewDto> ClinicalMedicalReviews { get; set; } = new();
 }
 

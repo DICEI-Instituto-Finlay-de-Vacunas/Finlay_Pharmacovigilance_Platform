@@ -120,6 +120,7 @@ public static class DependencyInjection
         services.AddHostedService<OutboxWorker>();
 
         services.AddHostedService<AssignmentExpirationBackgroundService>();
+        services.AddHostedService<SessionCleanup>();
 
         services.AddScoped<IIdentityManager, IdentityManager>();
         services.AddScoped<IAdverseEventRepository, AdverseEventRepository>();

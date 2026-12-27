@@ -5,6 +5,7 @@ using System.Text.Json;
 using Finlay.PharmaVigilance.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MySql;
 
@@ -18,6 +19,7 @@ namespace Finlay.PharmaVigilance.Tests;
 public class ApiFixture : IAsyncLifetime
 {
     public const string Password = "Solo-Pruebas-2027!";
+    public const string JwtSecret = "clave-ficticia-solo-para-pruebas-0123456789-abcdef";
 
     private readonly ConcurrentDictionary<string, string> _tokens = new();
     private MySqlContainer? _container;
@@ -52,11 +54,12 @@ public class ApiFixture : IAsyncLifetime
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:AppDbConnectionString", _connectionString);
-            builder.UseSetting("JwtSettings:Secret", "clave-ficticia-solo-para-pruebas-0123456789-abcdef");
+            builder.UseSetting("JwtSettings:Secret", JwtSecret);
             builder.UseSetting("Encryption:AesKey", Convert.ToBase64String(new byte[32]));
             builder.UseSetting("Encryption:BlindIndexKey", Convert.ToBase64String(Enumerable.Repeat((byte)1, 32).ToArray()));
-            foreach (var limit in new[] { "ReportsPerHour", "AllReportsPerHour", "LoginsPerQuarter", "LookupsPerQuarter" })
-                builder.UseSetting($"Abuse:{limit}", "100000");
+            foreach (var limit in new[] { "Abuse:ReportsPerHour", "Abuse:AllReportsPerHour", "Abuse:LoginsPerQuarter", "Abuse:LookupsPerQuarter", "Abuse:LinksPerHour",
+                "Limits:PerUserPerMinute", "Limits:PerAddressPerMinute", "Limits:AccountsPerAddressPerMinute" })
+                builder.UseSetting(limit, "100000");
             builder.UseSetting("Demo:Seed", "true");
             builder.UseSetting("Demo:Password", Password);
             foreach (var (key, value) in extra ?? new Dictionary<string, string>())
@@ -90,6 +93,24 @@ public class ApiFixture : IAsyncLifetime
         }
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
+    }
+
+    public HttpClient With(string token)
+    {
+        var client = Anonymous();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    /// <summary>Who the account is and a session of it that is open.</summary>
+    public async Task<(Guid UserId, Guid Session)> SessionOf(string userName)
+    {
+        await As(userName);
+        return await Db(async db =>
+        {
+            var token = await db.RefreshTokens.Where(t => t.User.UserName == userName && !t.Revoked).Select(t => new { t.UserId, t.FamilyId }).FirstAsync();
+            return (token.UserId, token.FamilyId);
+        });
     }
 
     public async Task<T> Db<T>(Func<FinlayDbContext, Task<T>> query)

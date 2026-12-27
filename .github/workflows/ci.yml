@@ -32,18 +32,29 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
-  local-copy:
-    # The README promises that one command starts everything from an empty database.
+  whole-platform:
+    # The README promises that one command starts everything from an empty database. The browser
+    # tests then follow the work of each role, with the connection cut at different moments.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f compose.dev.yml up --build -d --wait --wait-timeout 180
-      - name: Sign in through the web address
-        run: |
-          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
-          curl --fail -X POST http://localhost:8080/api/Authentication/login -H 'Content-Type: application/json' \
-            -d '{"email":"jefe.playa@ejemplo.test","password":"Ficticia-2027!","token":"x"}' -o /dev/null
+      - run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
       - if: failure()
-        run: docker compose -f compose.dev.yml logs
+        run: docker compose -f compose.dev.yml logs --tail 200 api web

@@ -2,6 +2,10 @@
 
 bin/
 obj/
-test/
+/test/
 finlay_client/
 issues.md
+
+# Browser tests
+test-results/
+playwright-report/

@@ -1,5 +1,5 @@
 {
-  "name": "@figma/my-make-file",
+  "name": "farmacovigilancia-web",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -8,7 +8,10 @@
     "dev": "vite",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "cf:dev": "npm run build && wrangler dev"
+    "cf:dev": "npm run build && wrangler dev",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -71,11 +74,20 @@
     "vaul": "1.1.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "4.1.12",
+    "@types/d3-geo": "^3.1.1",
     "@types/node": "^25.6.0",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "4.1.12",
+    "typescript": "^7.1.2",
     "vite": "^7.3.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.164.0"
   },
   "peerDependencies": {

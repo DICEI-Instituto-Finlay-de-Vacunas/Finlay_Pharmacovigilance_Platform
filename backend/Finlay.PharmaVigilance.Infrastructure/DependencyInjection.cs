@@ -25,7 +25,6 @@ using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Infrastructure.Email;
 using Finlay.PharmaVigilance.Infrastructure.BackgroundServices;
 using Finlay.PharmaVigilance.Infrastructure.Encryption;
-using QuestPDF.Infrastructure;
 
 namespace Finlay.PharmaVigilance.Infrastructure;
 
@@ -39,8 +38,6 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, ConfigurationManager configuration)
 
     {
-
-        QuestPDF.Settings.License = LicenseType.Community;
 
         // Database Configuration
         var connectionString = configuration.GetConnectionString("AppDbConnectionString");

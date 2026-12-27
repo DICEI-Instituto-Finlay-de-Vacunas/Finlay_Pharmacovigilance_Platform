@@ -1,7 +1,7 @@
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Application.Services;
@@ -22,7 +22,7 @@ public class UserQueryService : IUserQueryServices
     /// The Unit of Work instance used to access repositories.
     /// </param>
     /// <param name="mapper">
-    /// AutoMapper instance used to map domain entities to DTOs.
+    /// mapper instance used to map domain entities to DTOs.
     /// </param>
     public UserQueryService(IUnitOfWork unitOfWork, IMapper mapper)
     {

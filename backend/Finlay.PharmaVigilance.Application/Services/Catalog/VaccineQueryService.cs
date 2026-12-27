@@ -1,6 +1,6 @@
 using System.Data.Common;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Application.IServices;
@@ -54,7 +54,7 @@ public class VaccineQueryService : GenericQueryService<Vaccine, GetVaccineDto>,
     {
         return await _vaccineRepository
                     .GetAllByItems(v => v.IsActive)
-                    .ProjectTo<GetVaccineDto>(_mapper.ConfigurationProvider)
+                    .ProjectToType<GetVaccineDto>(_mapper.Config)
                     .ToListAsync();
     }
 
@@ -93,7 +93,7 @@ public class VaccineQueryService : GenericQueryService<Vaccine, GetVaccineDto>,
 
         var query = await _unitOfWork.GetRepository<Vaccine>()
                             .GetAll()
-                            .ProjectTo<VaccineDashboardDto>(_mapper.ConfigurationProvider)
+                            .ProjectToType<VaccineDashboardDto>(_mapper.Config)
                             .ToListAsync();
 
 
@@ -114,7 +114,7 @@ public class VaccineQueryService : GenericQueryService<Vaccine, GetVaccineDto>,
     {
         var vaccines = await _unitOfWork.GetRepository<Vaccine>()
                         .GetAllByItems(v => v.Manufacturer.Name == "IFV")
-                        .ProjectTo<GetVaccineDto>(_mapper.ConfigurationProvider)
+                        .ProjectToType<GetVaccineDto>(_mapper.Config)
                         .ToListAsync();
 
         return vaccines;

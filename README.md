@@ -157,7 +157,7 @@ version; the projects that produced them are not in this repository, so they can
 
 ```text
 ├── compose.dev.yml   local copy with invented data
-├── backend/          API (.NET 8, clean architecture) and its tests
+├── backend/          API (.NET 10, clean architecture) and its tests
 ├── frontend/         web app (React, Vite); works offline
 ├── deploy/           installation on one server, backups and the power cut test
 ├── finlay_client/    console client used to load sample data
@@ -168,7 +168,7 @@ version; the projects that produced them are not in this repository, so they can
 
 ## Technology stack
 
-- .NET 8
+- .NET 10
 - ASP.NET Core Web API
 - Entity Framework Core
 - MySQL
@@ -225,7 +225,7 @@ To start again from an empty database: `docker compose -f compose.dev.yml down -
 
 ### Work on the code
 
-With the .NET 8 SDK and Node 22, keep only the database in Docker:
+With the .NET 10 SDK and Node 22, keep only the database in Docker:
 
 ```bash
 docker compose -f compose.dev.yml up -d mysql api

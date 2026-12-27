@@ -1,5 +1,5 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
@@ -31,7 +31,7 @@ public class LotQueryService : ILotQueryService
         {
             var lots = await _unitOfWork.GetRepository<Lot>()
                             .GetAllByItems(l => l.VaccineId == vaccineId)
-                            .ProjectTo<LotResponseDto>(_mapper.ConfigurationProvider)
+                            .ProjectToType<LotResponseDto>(_mapper.Config)
                             .ToListAsync();
 
             return lots;

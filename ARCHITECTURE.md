@@ -29,7 +29,7 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 
 ### Application Layer
 - **Use Case Orchestration:** Command and query services implementing CQRS
-- **DTO Mapping:** AutoMapper with direct SQL projections via `ProjectTo<T>` (no N+1 queries)
+- **DTO Mapping:** Mapster with direct SQL projections via `ProjectToType<T>` (no N+1 queries)
 - **Validation:** Two-level strategy (annotations → database validators)
 - **Dependency Injection:** ASP.NET Core container, scoped per-request for transaction isolation
 
@@ -69,7 +69,7 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 - Infrastructure-agnostic application layer; concrete implementations hidden in infrastructure
 - Example: `IEmailService` allows switching between EmailJS and the institutional mail server by configuration
 
-### Mapper Pattern (AutoMapper)
+### Mapper Pattern (Mapster)
 - Profiles define entity-to-DTO transformations
 - Direct projections to SQL via `ProjectTo()` eliminate in-memory mapping overhead
 - Handles navigation relationships transparently (e.g., `VaccinatedSubject.FullName` resolved in SQL)
@@ -195,16 +195,15 @@ One machine with Docker Compose: web and API under one domain, and MySQL. See [`
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Backend API** | C# 12, .NET 8 LTS | Core business logic, type safety, performance |
+| **Backend API** | .NET 10 LTS (support until November 2028) | Core business logic, type safety, performance |
 | **Database** | MySQL 8.0 | Relational data, ACID transactions, indexing |
 | **ORM** | Entity Framework Core 8 | Data access abstraction, change tracking |
-| **Data Mapping** | AutoMapper | DTO projection, relationship navigation in SQL |
+| **Data Mapping** | Mapster | DTO projection, relationship navigation in SQL |
 | **Validation** | FluentValidation, System.ComponentModel.DataAnnotations | Business rule enforcement |
 | **Authentication** | ASP.NET Core Identity, JWT | User management, token-based auth |
 | **Notices** | Outbox table in MySQL, hosted worker | Survive restarts and power cuts |
 | **Email** | EmailJS | Transactional notifications (dev/demo) |
 | **Logging** | Serilog | Structured logging, file rotation |
-| **PDF Export** | QuestPDF | Report generation |
 | **Excel Export** | ClosedXML | Spreadsheet generation |
 | **Documentation** | Swagger/Swashbuckle | OpenAPI spec, interactive API explorer |
 | **Frontend** | React 18, TypeScript | UI framework, type safety |

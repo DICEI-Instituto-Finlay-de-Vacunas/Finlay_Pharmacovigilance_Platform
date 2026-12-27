@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using AutoMapper;
+using MapsterMapper;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;

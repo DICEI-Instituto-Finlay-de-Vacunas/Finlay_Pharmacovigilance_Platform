@@ -1,7 +1,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
-using AutoMapper;
+using MapsterMapper;
 using Finlay.PharmaVigilance.Application.Authentication;
 using Finlay.PharmaVigilance.Application.Common.Authentication;
 using Finlay.PharmaVigilance.Application.DTO;
@@ -26,7 +26,7 @@ public class IdentityService : IIdentityService
     /// Initializes a new instance of the <see cref="IdentityService"/> class.
     /// </summary>
     /// <param name="jwtTokenGenerator">The JWT token generator.</param>
-    /// <param name="mapper">The AutoMapper mapper.</param>
+    /// <param name="mapper">The mapper mapper.</param>
     /// <param name="identityManager">The identity manager.</param>
     /// <param name="unitOfWork">The unit of work.</param>
 

@@ -29,13 +29,13 @@
 ### Backend
 | Technology | Purpose |
 |------------|---------|
-| **.NET 8** | Core framework |
+| **.NET 10** | Core framework |
 | **ASP.NET Core Web API** | RESTful API endpoints |
 | **Entity Framework Core** | ORM for MySQL database |
 | **JWT Bearer Authentication** | Secure token-based auth |
 | **Serilog** | Structured logging |
 | **FluentValidation** | Input validation |
-| **AutoMapper** | Object-to-object mapping |
+| **Mapster** | Object-to-object mapping |
 | **xUnit** | Unit testing |
 | **Moq** | Mocking framework |
 

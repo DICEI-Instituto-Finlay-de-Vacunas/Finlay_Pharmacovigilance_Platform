@@ -5,7 +5,6 @@ using Finlay.PharmaVigilance.Application.IServices.Authentication;
 using Finlay.PharmaVigilance.Application.Services;
 using Finlay.PharmaVigilance.Application.Services.Authentication;
 using Finlay.PharmaVigilance.Application.Validators;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Finlay.PharmaVigilance.Application;
@@ -17,11 +16,11 @@ public static class DependencyInjection
     /// </summary>
     /// <param name="services">The IServiceCollection to add services to.</param>
     /// <returns>The modified IServiceCollection.</returns>
-    public static IServiceCollection AddAplication(this IServiceCollection services, ConfigurationManager configurationManager)
+    public static IServiceCollection AddAplication(this IServiceCollection services)
     {
 
-        // Registers AutoMapper to enable mapping between DTOs and domain models.
-        services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+        services.AddSingleton(MappingRules.Create());
+        services.AddScoped<MapsterMapper.IMapper, MapsterMapper.ServiceMapper>();
 
         // Email Service
         //services.AddScoped<IEmailAppService, EmailAppService>();

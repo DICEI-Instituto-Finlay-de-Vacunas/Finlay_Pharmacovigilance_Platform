@@ -16,7 +16,7 @@ var services = builder.Services;
 
 
 services.AddPresentation(builder.Configuration);
-services.AddAplication(builder.Configuration);
+services.AddAplication();
 services.AddInfrastructure(builder.Configuration);
 
 services.AddRateLimitingConfiguration();

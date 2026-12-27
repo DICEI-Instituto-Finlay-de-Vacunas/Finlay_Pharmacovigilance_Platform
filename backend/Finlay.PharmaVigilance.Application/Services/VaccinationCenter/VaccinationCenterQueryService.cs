@@ -1,5 +1,5 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IServices.Common;
@@ -36,7 +36,7 @@ public class VaccinationCenterQueryService : IVaccinationCenterQueryService
         {
             var vaccinationCenters = await _unitOfWork.GetRepository<VaccinationCenter>()
                                 .GetAllByItems(vc => vc.MunicipalityId == municipalityId && vc.ProvinceId == provinceId)
-                                .ProjectTo<VaccinationCenterResponseDto>(_mapper.ConfigurationProvider)
+                                .ProjectToType<VaccinationCenterResponseDto>(_mapper.Config)
                                 .ToListAsync();
 
             return vaccinationCenters;
@@ -66,7 +66,7 @@ public class VaccinationCenterQueryService : IVaccinationCenterQueryService
             var vaccinationCenters = await _unitOfWork.GetRepository<VaccinationCenter>()
                                 .GetAllByItems(vc => vc.MunicipalityId == sectionResponsible.MunicipalityId &&
                                                      vc.ProvinceId == sectionResponsible.ProvinceId)
-                                .ProjectTo<VaccinationCenterResponseDto>(_mapper.ConfigurationProvider)
+                                .ProjectToType<VaccinationCenterResponseDto>(_mapper.Config)
                                 .ToListAsync();
 
             return vaccinationCenters;

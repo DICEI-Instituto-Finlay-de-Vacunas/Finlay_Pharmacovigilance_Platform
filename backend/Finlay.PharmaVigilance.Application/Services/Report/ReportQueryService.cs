@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IRepository;
@@ -123,7 +123,7 @@ public class ReportQueryService(
         var items = await query.OrderByDescending(r => r.CreatedAt)
             .Skip((paged.PageNumber - 1) * paged.PageSize).Take(paged.PageSize)
             .AsNoTracking()
-            .ProjectTo<ReportSummaryAdminDto>(mapper.ConfigurationProvider)
+            .ProjectToType<ReportSummaryAdminDto>(mapper.Config)
             .ToListAsync();
         return Page(items, total, paged);
     }
@@ -131,7 +131,7 @@ public class ReportQueryService(
     public async Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId) =>
         await reports.GetAllByItems(r => r.Id == reportId)
             .AsNoTracking()
-            .ProjectTo<ReportDetailAdminDto>(mapper.ConfigurationProvider)
+            .ProjectToType<ReportDetailAdminDto>(mapper.Config)
             .FirstOrDefaultAsync()
         ?? throw new KeyNotFoundException("Ese reporte no existe.");
 

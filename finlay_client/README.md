@@ -40,7 +40,7 @@ Validate data in the database and API responses
 
 Before running the client, make sure the API is available:
 
-- .NET 8 SDK
+- .NET 10 SDK
 - backend service running locally
 - MySQL / RabbitMQ infrastructure started if required by the project
 

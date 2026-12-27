@@ -1,5 +1,5 @@
 using Finlay.PharmaVigilance.Application.IServices;
-using AutoMapper;
+using MapsterMapper;
 using Finlay.PharmaVigilance.Application.Authentication;
 using Finlay.PharmaVigilance.Application.Common.EventBus;
 using Finlay.PharmaVigilance.Application.DTO;

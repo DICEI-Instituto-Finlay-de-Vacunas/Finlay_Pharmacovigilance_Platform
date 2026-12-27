@@ -1,5 +1,5 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
@@ -29,7 +29,7 @@ public class ManufacturerQueryService : IManufacturerQueryService
     {
         var manufacturers = await _unitOfWork.GetRepository<Manufacturer>()
                                 .GetAll()
-                                .ProjectTo<ManufacturerResponseDto>(_mapper.ConfigurationProvider)
+                                .ProjectToType<ManufacturerResponseDto>(_mapper.Config)
                                 .ToListAsync();
 
         return manufacturers;

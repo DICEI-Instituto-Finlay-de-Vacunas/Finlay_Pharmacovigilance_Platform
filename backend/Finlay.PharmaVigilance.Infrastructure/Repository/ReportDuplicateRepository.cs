@@ -1,6 +1,6 @@
 using Finlay.PharmaVigilance.Application.Helpers;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using MapsterMapper;
+using Mapster;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Domain.Entities;
@@ -22,7 +22,7 @@ public class ReportDuplicateRepository : GenericRepository<ReportDuplicate>, IRe
         return await _entity
         .AsNoTracking()
             .Where(x => x.Id == id)
-            .ProjectTo<ReportDuplicateDetailDto>(_mapper.ConfigurationProvider)
+            .ProjectToType<ReportDuplicateDetailDto>(_mapper.Config)
             .FirstOrDefaultAsync()
             ?? throw new KeyNotFoundException("Duplicate not found.");
     }

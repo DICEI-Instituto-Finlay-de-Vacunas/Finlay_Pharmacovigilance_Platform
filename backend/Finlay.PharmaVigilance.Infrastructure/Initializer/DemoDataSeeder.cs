@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
 using Finlay.PharmaVigilance.Domain.ValueObjects;
@@ -12,7 +13,8 @@ namespace Finlay.PharmaVigilance.Infrastructure.Initializer;
 /// <summary>
 /// Fills an EMPTY database with invented accounts and catalogs, for local work and for the pilot
 /// with fictitious data. It only runs with Demo__Seed=true and Demo__Password set, and it does
-/// nothing if the database already has any account.
+/// nothing if the database already has any account. With Demo__PracticePairs it also creates the
+/// accounts and the invented reports of the workshop, one set for each pair of participants.
 /// </summary>
 public static class DemoDataSeeder
 {
@@ -105,7 +107,28 @@ public static class DemoDataSeeder
             new VaccinationCenter { Name = "Policlínico ficticio Matanzas", Address = "Calle inventada 2", ProvinceId = 6, MunicipalityId = 11 });
 
         await context.SaveChangesAsync();
-        logger.LogInformation("Demo data created (all of it fictitious).");
+
+        var pairs = Math.Clamp(configuration.GetValue<int>("Demo:PracticePairs"), 0, PracticeCases.MaxPairs);
+        for (var pair = 1; pair <= pairs; pair++)
+            await CreatePairAsync(context, users, admin, services.GetRequiredService<IReportCommandService>(), pair, password);
+
+        logger.LogInformation("Demo data created (all of it fictitious). Pairs for the workshop: {Pairs}", pairs);
+    }
+
+    /// <summary>A municipal head and two doctors: "jefe1", "medico1" and "colega1".</summary>
+    private static async Task CreatePairAsync(
+        FinlayDbContext context, UserManager<User> users, Admin admin, IReportCommandService reports, int pair, string password)
+    {
+        var practice = PracticeCases.Read();
+        var municipality = await context.Municipalities.FirstAsync(m => m.Id == practice.FirstMunicipality + pair - 1);
+        var head = await CreateHeadAsync(context, users, admin, $"jefe{pair}", municipality.ProvinceId, municipality.Id, password);
+        var doctors = new Dictionary<string, MedicalReviewer>
+        {
+            ["medico"] = await CreateReviewerAsync(context, users, head, $"medico{pair}", $"830404{pair:00000}", $"FICT-M{pair:00}", "Pediatría", password),
+            ["colega"] = await CreateReviewerAsync(context, users, head, $"colega{pair}", $"840505{pair:00000}", $"FICT-C{pair:00}", "Medicina General", password),
+        };
+        await context.SaveChangesAsync();
+        await practice.CreateAsync(context, reports, pair, head, doctors);
     }
 
     private static async Task<User> CreateUserAsync(UserManager<User> users, string userName, UserRole role, string password)
@@ -143,11 +166,11 @@ public static class DemoDataSeeder
         return head;
     }
 
-    private static async Task CreateReviewerAsync(
+    private static async Task<MedicalReviewer> CreateReviewerAsync(
         FinlayDbContext context, UserManager<User> users, SectionResponsible head,
         string userName, string identityNumber, string license, string specialty, string password)
     {
-        context.MedicalReviewers.Add(new MedicalReviewer
+        var reviewer = new MedicalReviewer
         {
             User = await CreateUserAsync(users, userName, UserRole.MedicalReviewer, password),
             SectionResponsible = head,
@@ -157,6 +180,8 @@ public static class DemoDataSeeder
             ProfessionalLicense = license,
             Specialty = specialty,
             Institution = "Policlínico ficticio"
-        });
+        };
+        context.MedicalReviewers.Add(reviewer);
+        return reviewer;
     }
 }

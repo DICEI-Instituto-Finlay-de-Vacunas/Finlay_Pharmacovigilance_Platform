@@ -60,6 +60,7 @@ services:
       FriendlyCaptcha__ApiKey: ${CAPTCHA_API_KEY:-}
       Demo__Seed: ${DATOS_INVENTADOS:-false}
       Demo__Password: ${DATOS_INVENTADOS_CLAVE:-}
+      Demo__PracticePairs: ${PRACTICA_PAREJAS:-0}
       # Valores y razones: docs/seguridad/limites.md
       Abuse__ReportsPerHour: ${LIMITE_REPORTES_HORA:-120}
       Abuse__AllReportsPerHour: ${LIMITE_REPORTES_HORA_TOTAL:-1200}

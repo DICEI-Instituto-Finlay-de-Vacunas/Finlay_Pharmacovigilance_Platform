@@ -1,0 +1,33 @@
+# Instancia de práctica del taller, con casos inventados y un rótulo en todas las pantallas:
+#   docker compose -f compose.practica.yml up --build -d --wait
+# Web: http://localhost:8090 — cuentas, ejercicios y cómo usarla sin internet: docs/talleres/farmacovigilancia/README.md
+# Empezar de cero:  docker compose -f compose.practica.yml down -v   y otra vez la primera orden.
+# Tiene su propia base, sus propias claves y su propia dirección: no comparte nada con la plataforma real.
+name: farmacovigilancia-practica
+services:
+  mysql:
+    extends: { file: compose.dev.yml, service: mysql }
+    ports: !reset []
+
+  api:
+    extends: { file: compose.dev.yml, service: api }
+    environment:
+      JwtSettings__Secret: clave-publica-solo-para-la-practica-del-taller-0123456789
+      Encryption__AesKey: MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjI=
+      Encryption__BlindIndexKey: MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=
+      Frontend__BaseUrl: http://localhost:8090
+      Demo__Password: Practica-2027!
+      # Una pareja, un municipio: jefe1, medico1 y colega1; jefe2, medico2 y colega2…
+      Demo__PracticePairs: ${PAREJAS:-12}
+    ports: !reset []
+
+  web:
+    extends: { file: compose.dev.yml, service: web }
+    build:
+      args:
+        VITE_PILOT_NOTICE: "PRÁCTICA · Todo es inventado. No escriba datos de personas reales."
+    # En todas las conexiones del equipo, para que entren los demás equipos de la sala.
+    ports: !override ["8090:80"]
+
+volumes:
+  mysql:

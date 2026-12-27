@@ -160,6 +160,7 @@ version; the projects that produced them are not in this repository, so they can
 ├── compose.dev.yml   local copy with invented data
 ├── backend/          API (.NET 10, clean architecture) and its tests
 ├── frontend/         web app (React, Vite); works offline
+├── compose.practica.yml  practice copy for the workshop
 ├── deploy/           installation on one server, backups and the power cut test
 ├── finlay_client/    console client used to load sample data
 └── docs/             deployment, decisions, manuals
@@ -223,6 +224,10 @@ Open <http://localhost:8080>. Every account uses the password `Ficticia-2027!`:
 | Medical reviewer | `medico1.playa@ejemplo.test`, `medico2.playa@ejemplo.test`, `medico1.matanzas@ejemplo.test` |
 
 To start again from an empty database: `docker compose -f compose.dev.yml down -v`.
+
+For a workshop there is another copy, with its own database, a notice on every page and invented cases ready to review:
+`docker compose -f compose.practica.yml up --build -d --wait`. See
+[`docs/talleres/farmacovigilancia/`](docs/talleres/farmacovigilancia/README.md).
 
 ### Work on the code
 

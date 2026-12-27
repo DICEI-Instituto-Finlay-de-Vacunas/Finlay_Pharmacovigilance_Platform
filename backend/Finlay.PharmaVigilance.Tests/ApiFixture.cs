@@ -27,6 +27,9 @@ public class ApiFixture : IAsyncLifetime
 
     public WebApplicationFactory<Program> App { get; private set; } = null!;
 
+    /// <summary>What a group of tests needs different from the first start.</summary>
+    protected virtual IDictionary<string, string>? Settings => null;
+
     public async Task InitializeAsync()
     {
         var database = "finlay_test_" + Guid.NewGuid().ToString("N")[..12];
@@ -43,7 +46,7 @@ public class ApiFixture : IAsyncLifetime
             _connectionString = server.TrimEnd(';') + $";database={database};";
         }
 
-        App = CreateApp();
+        App = CreateApp(Settings);
         _ = App.Services;
     }
 

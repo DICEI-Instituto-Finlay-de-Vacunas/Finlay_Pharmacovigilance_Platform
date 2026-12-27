@@ -1,281 +1,104 @@
-using AutoMapper;
+using Finlay.PharmaVigilance.Application.Common;
+using Finlay.PharmaVigilance.Application.Common.EventBus;
 using Finlay.PharmaVigilance.Application.DTO;
+using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IServices.Common;
 using Finlay.PharmaVigilance.Application.IUnitOfWorkPattern;
-using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
 using Finlay.PharmaVigilance.Domain.Events;
-using Finlay.PharmaVigilance.Application.Common.EventBus;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Application.Services;
 
-public class MedicalReviewAssignmentCommandService : IMedicalReviewAssignmentCommandService
+public class MedicalReviewAssignmentCommandService(
+    IUnitOfWork unitOfWork,
+    IUserContextService currentUser,
+    IEventBus notices) : IMedicalReviewAssignmentCommandService
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
-    private readonly IUserContextService _userContextService;
-    private readonly IEventBus _eventBus;
-
-    public MedicalReviewAssignmentCommandService(
-        IUnitOfWork unitOfWork,
-        IMapper mapper,
-        IUserContextService userContextService,
-        IEventBus eventBus
-    )
+    public async Task AssignAsync(MedicalReviewAssignmentDTO dto, bool replace)
     {
-        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork)); ;
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper)); ;
-        _userContextService = userContextService ?? throw new ArgumentNullException(nameof(userContextService));
-        _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-    }
+        var head = await CurrentHeadAsync();
 
-    public async Task<MedicalReviewAssignmentDTO> CreateAsync(MedicalReviewAssignmentDTO dto)
-    {
-        if (dto == null)
-            throw new ArgumentNullException(nameof(dto));
+        var report = await unitOfWork.GetRepository<AefiReport>()
+            .GetAllByItems(ReportRules.InMunicipality(head.MunicipalityId), r => r.Id == dto.AefiReportId)
+            .FirstOrDefaultAsync()
+            ?? (await unitOfWork.GetRepository<AefiReport>().GetAllByItems(r => r.Id == dto.AefiReportId).AnyAsync()
+                ? throw new UnauthorizedAccessException("Este reporte no es de su municipio.")
+                : throw new KeyNotFoundException("Ese reporte no existe."));
 
-        var userId = _userContextService.GetUserId();
+        if (report.Status == ReportStatus.Draft)
+            throw new InvalidOperationException("Antes hay que decidir si este reporte está repetido.");
+        if (report.Status is ReportStatus.Approved or ReportStatus.Closed or ReportStatus.Rejected)
+            throw new ConflictException("Este reporte ya está cerrado.");
 
-        var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
-                                        .FirstOrDefaultAsync(sr => sr.UserId == userId);
+        var reviewer = await unitOfWork.GetRepository<MedicalReviewer>()
+            .FirstOrDefaultAsync(r => r.Id == dto.MedicalReviewerId, default, r => r.User)
+            ?? throw new KeyNotFoundException("Ese médico no existe.");
+        if (reviewer.MunicipalityId != head.MunicipalityId)
+            throw new InvalidOperationException("El médico debe ser de su municipio.");
 
-        if (sectionResponsible == null)
-            throw new UnauthorizedAccessException("User is not a section responsible.");
+        var current = await unitOfWork.GetRepository<MedicalReviewAssignment>()
+            .FirstOrDefaultAsync(a => a.AefiReportId == report.Id && a.Status == ReviewAssignmentStatus.Pending);
 
-        var report = await _unitOfWork.GetRepository<AefiReport>()
-        .FirstOrDefaultAsync(d => d.Id == dto.AefiReportId && d.Status != ReportStatus.Draft);
-        // .GetByIdAsync(dto.AefiReportId);
+        if (current?.MedicalReviewerId == reviewer.Id)
+            return; // a repeated click or a retry after losing the connection
+        if (current is not null && !replace)
+            throw new ConflictException("Otra persona ya asignó este reporte.");
+        if (current is not null)
+            current.Status = ReviewAssignmentStatus.Cancelled;
 
-        if (report == null)
-            throw new KeyNotFoundException("Aefi Report not found.");
-
-        var existReport = await _unitOfWork.GetRepository<MedicalReviewAssignment>()
-                                .FirstOrDefaultAsync(mra => mra.AefiReportId == dto.AefiReportId
-                                && mra.Status != ReviewAssignmentStatus.Expired);
-
-        if (existReport != null)
-            throw new InvalidOperationException("This report is already assigned to a medical reviewer.");
-
-        var medicalReviewer = await _unitOfWork.GetRepository<MedicalReviewer>()
-                                    .GetByIdAsync(dto.MedicalReviewerId, default, o => o.User);
-
-        if (medicalReviewer == null)
-            throw new KeyNotFoundException("Medical Reviewer not found.");
-
-        var alert = await _unitOfWork.GetRepository<Alert>()
-                                .FirstOrDefaultAsync(a => a.AefiReportId == report.Id);
-
-        if (alert == null)
-            throw new KeyNotFoundException("Alert not found.");
-
-        if (alert.SectionResponsibleId != sectionResponsible.Id)
-            throw new UnauthorizedAccessException("Section Responsible does not have permission to assign this report.");
-
-
-        if (medicalReviewer.MunicipalityId != sectionResponsible.MunicipalityId)
-            throw new InvalidOperationException(
-                "Medical Reviewer must be from the same municipality as the Section Responsible.");
-
-        var easternNow = TimeZoneHelper.GetEasternNow();
-        if (dto.AssignedAt > easternNow)
-            throw new ArgumentException("Assigned At date cannot be in the future. It must be less than or equal to the current date (Eastern Time UTC-5).",
-                            nameof(dto.AssignedAt));
-
-        if (dto.AssignedAt < report.ReportDate)
-            throw new ArgumentException("Assigned At date cannot be before the report creation date.",
-                            nameof(dto.AssignedAt));
-
-        var medicalReviewAssignment = _mapper.Map<MedicalReviewAssignment>(dto);
-        medicalReviewAssignment.SectionResponsible = sectionResponsible;
-        medicalReviewAssignment.MedicalReviewer = medicalReviewer;
-        medicalReviewAssignment.AefiReport = report;
-        medicalReviewAssignment.SectionResponsibleId = sectionResponsible.Id;
-
-
-        medicalReviewAssignment.Status = ReviewAssignmentStatus.Pending;
+        await unitOfWork.GetRepository<MedicalReviewAssignment>().CreateAsync(new MedicalReviewAssignment
+        {
+            AefiReportId = report.Id,
+            MedicalReviewerId = reviewer.Id,
+            SectionResponsibleId = head.Id,
+            AssignedAt = CubaTime.Now,
+            Status = ReviewAssignmentStatus.Pending
+        });
         report.Status = ReportStatus.UnderReview;
+        report.Version++;
 
-        await _unitOfWork
-        .GetRepository<MedicalReviewAssignment>()
-        .CreateAsync(medicalReviewAssignment);
-        await _unitOfWork.CompleteAsync();
-
-
-        // await _eventBus.PublishAsync(new NewAssignmentEvent
-        // {
-        //     MedicalReviewerName = medicalReviewer.User.UserName!,
-        //     MedicalReviewerEmail = medicalReviewer.User.Email!,
-        //     ReportNumber = report.NotificationNumber
-        // });
-
-        return dto;
-    }
-
-
-    public async Task ReassignedAsync(MedicalReviewAssignmentDTO dto)
-    {
-        if (dto == null)
-            throw new ArgumentNullException(nameof(dto));
-
-        var userId = _userContextService.GetUserId();
-
-        var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
-                                        .FirstOrDefaultAsync(sr => sr.UserId == userId);
-
-        if (sectionResponsible == null)
-            throw new UnauthorizedAccessException("User is not a section responsible.");
-
-        var report = await _unitOfWork.GetRepository<AefiReport>()
-                                .GetByIdAsync(dto.AefiReportId);
-
-        if (report == null)
-            throw new KeyNotFoundException("Aefi Report not found.");
-
-        var existReport = await _unitOfWork.GetRepository<MedicalReviewAssignment>()
-                                .FirstOrDefaultAsync(mra => mra.AefiReportId == dto.AefiReportId
-                                && mra.Status == ReviewAssignmentStatus.Completed);
-
-        if (existReport != null)
-            throw new InvalidOperationException("This report is done.");
-
-        var medicalReviewer = await _unitOfWork.GetRepository<MedicalReviewer>()
-                                    .GetByIdAsync(dto.MedicalReviewerId, default, o => o.User);
-
-        if (medicalReviewer == null)
-            throw new KeyNotFoundException("Medical Reviewer not found.");
-
-        var alert = await _unitOfWork.GetRepository<Alert>()
-                                .FirstOrDefaultAsync(a => a.AefiReportId == report.Id);
-
-        if (alert == null)
-            throw new KeyNotFoundException("Alert not found.");
-
-        if (alert.SectionResponsibleId != sectionResponsible.Id)
-            throw new UnauthorizedAccessException("Section Responsible does not have permission to assign this report.");
-
-
-        if (medicalReviewer.MunicipalityId != sectionResponsible.MunicipalityId)
-            throw new InvalidOperationException(
-                "Medical Reviewer must be from the same municipality as the Section Responsible.");
-
-        var easternNow = TimeZoneHelper.GetEasternNow();
-        if (dto.AssignedAt > easternNow)
-            throw new ArgumentException("Assigned At date cannot be in the future. It must be less than or equal to the current date (Eastern Time UTC-5).",
-                            nameof(dto.AssignedAt));
-
-        if (dto.AssignedAt < report.ReportDate)
-            throw new ArgumentException("Assigned At date cannot be before the report creation date.",
-                            nameof(dto.AssignedAt));
-
-        var newMedicalReviewAssignment = _mapper.Map<MedicalReviewAssignment>(dto);
-
-
-        var oldMedicalReviewAssignment = await _unitOfWork.GetRepository<MedicalReviewAssignment>()
-                                        .FirstOrDefaultAsync(mr => mr.AefiReportId == dto.AefiReportId &&
-                                        mr.Status == ReviewAssignmentStatus.Pending)
-                                        ?? throw new ArgumentException("Reassign failed");
-
-        newMedicalReviewAssignment.SectionResponsible = sectionResponsible;
-        newMedicalReviewAssignment.MedicalReviewer = medicalReviewer;
-        newMedicalReviewAssignment.AefiReport = report;
-        newMedicalReviewAssignment.SectionResponsibleId = sectionResponsible.Id;
-        newMedicalReviewAssignment.Status = ReviewAssignmentStatus.Pending;
-        oldMedicalReviewAssignment.Status = ReviewAssignmentStatus.Cancelled;
-        report.Status = ReportStatus.UnderReview;
+        await notices.PublishAsync(new ReviewerAssignedEvent
+        {
+            MedicalReviewerId = reviewer.Id,
+            ReportNumber = report.NotificationNumber
+        });
 
         try
         {
-            await _unitOfWork.GetRepository<MedicalReviewAssignment>().CreateAsync(newMedicalReviewAssignment);
-
-            await _unitOfWork.CompleteAsync();
+            await unitOfWork.CompleteAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new InvalidOperationException(
-            "The assignment was modified by another user while processing the reassignment. " +
-            "The reviewer may have completed the evaluation. Please refresh and verify.");
-        }
-
-
-
-        // await _eventBus.PublishAsync(new NewAssignmentEvent
-        // {
-        //     MedicalReviewerName = medicalReviewer.User.UserName!,
-        //     MedicalReviewerEmail = medicalReviewer.User.Email!,
-        //     ReportNumber = report.NotificationNumber
-        // });
-
-    }
-
-    public async Task<MedicalReviewAssignmentDTO> UpdateAsync(MedicalReviewAssignmentDTO dto)
-    {
-        try
-        {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto), "Report DTO cannot be null.");
-
-            // TODO: Implement update logic with proper validation
-            await _unitOfWork.CompleteAsync();
-            return dto;
-        }
-        catch (ArgumentNullException ex)
-        {
-            throw new InvalidOperationException($"Validation error: {ex.Message}", ex);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException($"An error occurred while updating the report: {ex.Message}", ex);
+            throw new ConflictException("El reporte cambió a la vez. Actualice la lista y vuelva a intentarlo.");
         }
     }
-    public async Task DeleteAsync<TId>(TId assignmentId)
+
+    public async Task DeleteAsync(Guid assignmentId)
     {
-        try
-        {
-            if (assignmentId == null)
-                throw new ArgumentException("Medical Review Assignment ID must be different than null.", nameof(assignmentId));
+        var head = await CurrentHeadAsync();
+        var assignment = await unitOfWork.GetRepository<MedicalReviewAssignment>()
+            .FirstOrDefaultAsync(a => a.Id == assignmentId, default, a => a.AefiReport)
+            ?? throw new KeyNotFoundException("Esa asignación no existe.");
 
-            var assignment = await _unitOfWork.GetRepository<MedicalReviewAssignment>().GetByIdAsync(assignmentId);
+        if (!await unitOfWork.GetRepository<AefiReport>()
+                .GetAllByItems(ReportRules.InMunicipality(head.MunicipalityId), r => r.Id == assignment.AefiReportId).AnyAsync())
+            throw new UnauthorizedAccessException("Este reporte no es de su municipio.");
+        if (assignment.Status != ReviewAssignmentStatus.Pending)
+            throw new ConflictException("Esta asignación ya terminó.");
 
-            if (assignment == null)
-                throw new KeyNotFoundException($"Medical Review Assignment with ID {assignmentId} does not exist.");
+        assignment.Status = ReviewAssignmentStatus.Cancelled;
+        assignment.AefiReport.Status = ReportStatus.Submitted;
+        assignment.AefiReport.Version++;
+        await unitOfWork.CompleteAsync();
+    }
 
-            var userId = _userContextService.GetUserId();
-
-            var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
-                                            .FirstOrDefaultAsync(sr => sr.UserId == userId)
-                ?? throw new UnauthorizedAccessException("User is not a section responsible.");
-
-            if (assignment.SectionResponsibleId != sectionResponsible.Id)
-                throw new UnauthorizedAccessException("Section Responsible does not have permission to delete this assignment.");
-
-            if (assignment.Status == ReviewAssignmentStatus.Completed)
-                throw new InvalidOperationException("A completed review cannot be unassigned.");
-
-            var report = await _unitOfWork.GetRepository<AefiReport>().GetByIdAsync(assignment.AefiReportId);
-
-            report.Status = ReportStatus.Submitted;
-
-            await _unitOfWork.GetRepository<MedicalReviewAssignment>().DeleteByIdAsync(assignmentId);
-            await _unitOfWork.CompleteAsync();
-        }
-        catch (ArgumentException ex)
-        {
-            throw new InvalidOperationException($"Validation error: {ex.Message}", ex);
-        }
-        catch (KeyNotFoundException)
-        {
-            throw;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException($"An error occurred while deleting the report: {ex.Message}", ex);
-        }
+    private async Task<SectionResponsible> CurrentHeadAsync()
+    {
+        var userId = currentUser.GetUserId();
+        return await unitOfWork.GetRepository<SectionResponsible>().FirstOrDefaultAsync(s => s.UserId == userId)
+            ?? throw new UnauthorizedAccessException("User is not a section responsible.");
     }
 }

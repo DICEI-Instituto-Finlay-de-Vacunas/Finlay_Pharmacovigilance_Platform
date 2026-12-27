@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Api.Common;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.DTO.Authentication;
 using Finlay.PharmaVigilance.Application.IServices;
@@ -15,17 +16,20 @@ public class AuthenticationController : ControllerBase
 {
     private readonly IIdentityService _identityService;
     private readonly ICaptchaService _captchaService;
+    private readonly AbuseGuard _guard;
     private readonly bool _adminRegistrationEnabled;
     private readonly bool _crossSiteCookies;
 
     public AuthenticationController(
         IIdentityService identityService,
         ICaptchaService captchaService,
+        AbuseGuard guard,
         IConfiguration configuration,
         IWebHostEnvironment environment)
     {
         _identityService = identityService;
         _captchaService = captchaService;
+        _guard = guard;
 
         // This endpoint is anonymous (it is how the first administrator is bootstrapped), so outside
         // Development it stays closed unless Setup__AllowAdminRegistration=true is set explicitly.
@@ -55,8 +59,12 @@ public class AuthenticationController : ControllerBase
         if (loginDto == null)
             throw new ArgumentNullException(nameof(loginDto), "Login data is required.");
 
-        if (!await _captchaService.VerifyToken(loginDto.Token ?? string.Empty))
-            return BadRequest(new { success = false });
+        var check = await _captchaService.VerifyAsync(loginDto.Token);
+        if (check == CaptchaResult.Rejected)
+            return AbuseGuard.CaptchaRejected();
+        // Without a captcha the staff can still sign in, with few attempts per account.
+        if (check == CaptchaResult.Unavailable && !_guard.AllowsLogin(HttpContext, loginDto.Email))
+            return AbuseGuard.TooMany(HttpContext);
 
         var authResult = await _identityService.LoginUserAsync(loginDto);
 

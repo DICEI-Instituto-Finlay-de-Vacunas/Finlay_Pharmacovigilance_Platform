@@ -56,22 +56,14 @@ public class AutomapperProfile : Profile
         CreateMap<Lot, LotResponseDto>();
 
         // Vaccination-VaccinatedSubject Dtos
-        CreateMap<VaccinatedSubjectDto, VaccinatedSubject>();
-        CreateMap<VaccinationDto, Vaccination>();
-
         CreateMap<Vaccination, VaccinationDetailsDto>()
-            .ForMember(dest => dest.VaccineName, opt => opt.MapFrom(src => src.Lot.Vaccine.Name))
-            .ForMember(dest => dest.VaccinationCenterName, opt => opt.MapFrom(src => src.VaccinationCenter.Name))
-            .ForMember(dest => dest.LotNumber, opt => opt.MapFrom(src => src.Lot.LotNumber));
+            .ForMember(dest => dest.VaccineName, opt => opt.MapFrom(src => src.Vaccine != null ? src.Vaccine.Name : src.ReportedVaccine))
+            .ForMember(dest => dest.VaccinationCenterName, opt => opt.MapFrom(src => src.VaccinationCenter != null ? src.VaccinationCenter.Name : src.ReportedCenter))
+            .ForMember(dest => dest.LotNumber, opt => opt.MapFrom(src => src.Lot != null ? src.Lot.LotNumber : src.ReportedLot));
 
         CreateMap<Vaccination, VaccinationSummaryDto>()
-            .ForMember(dest => dest.VaccineName, opt => opt.MapFrom(src => src.Lot.Vaccine.Name))
-            .ForMember(dest => dest.VaccinationCenterName, opt => opt.MapFrom(src => src.VaccinationCenter.Name));
-
-        CreateMap<Vaccination, VaccinationPdfDto>()
-            .ForMember(dest => dest.VaccineName, opt => opt.MapFrom(src => src.Lot.Vaccine.Name))
-            .ForMember(dest => dest.LotNumber, opt => opt.MapFrom(src => src.Lot.LotNumber));
-
+            .ForMember(dest => dest.VaccineName, opt => opt.MapFrom(src => src.Vaccine != null ? src.Vaccine.Name : src.ReportedVaccine))
+            .ForMember(dest => dest.VaccinationCenterName, opt => opt.MapFrom(src => src.VaccinationCenter != null ? src.VaccinationCenter.Name : src.ReportedCenter));
 
         CreateMap<VaccinationCenterDto, VaccinationCenter>();
         CreateMap<VaccinationCenter, VaccinationCenterResponseDto>();
@@ -80,70 +72,38 @@ public class AutomapperProfile : Profile
 
         CreateMap<VaccinatedSubject, VaccinatedSubjectDetailsDto>();
         CreateMap<VaccinatedSubject, VaccinatedSubjectSummaryDto>()
-            .ForMember(dest => dest.Age, opt => opt.MapFrom(src => src.IdentityNumber.Age));
-
-        CreateMap<VaccinatedSubject, VaccinatedSubjectPdfDto>()
-            .ForMember(dest => dest.ProvinceName, opt => opt.MapFrom(src => src.Province.Name))
-            .ForMember(dest => dest.MunicipalityName, opt => opt.MapFrom(src => src.Municipality.Name))
-            .ForMember(dest => dest.Age, opt => opt.MapFrom(src => src.IdentityNumber.Age));
+            .ForMember(dest => dest.Age, opt => opt.MapFrom(src => src.ReportedAgeMonths != null ? src.ReportedAgeMonths / 12 : (src.IdentityNumber != null ? (int?)src.IdentityNumber.Age : null)));
 
         CreateMap<VaccinatedSubject, VaccinatedSubjectAdminDto>()
-            .ForMember(dest => dest.ProvinceName, opt => opt.MapFrom(src => src.Province.Name))
-            .ForMember(dest => dest.MunicipalityName, opt => opt.MapFrom(src => src.Municipality.Name))
-            .ForMember(dest => dest.Age, opt => opt.MapFrom(src => src.IdentityNumber.Age));
+            .ForMember(dest => dest.ProvinceName, opt => opt.MapFrom(src => src.Province != null ? src.Province.Name : null))
+            .ForMember(dest => dest.MunicipalityName, opt => opt.MapFrom(src => src.Municipality != null ? src.Municipality.Name : null))
+            .ForMember(dest => dest.Age, opt => opt.MapFrom(src => src.ReportedAgeMonths != null ? src.ReportedAgeMonths / 12 : (src.IdentityNumber != null ? (int?)src.IdentityNumber.Age : null)));
 
 
         // AdverseEvent
-        CreateMap<AdverseEventDto, AdverseEvent>();
-
-
-
         // CreateMap<AdverseEventSymptom, GetSymptomDto>()
         //         .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Symptom.Id))
-        //         .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Symptom.Name));
-
-        CreateMap<AdverseEvent, AdverseEventDetailDto>();
-
-        CreateMap<AdverseEvent, AdverseEventDetailMedicalReviewerDto>();
+        //         .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Symptom != null ? src.Symptom.Name : src.ReportedAs));
 
         CreateMap<AdverseEvent, AdverseEventSummaryDto>();
 
-        CreateMap<AdverseEvent, AdverseEventPdfDto>()
-            .ForMember(dest => dest.SymptomName, opt => opt.MapFrom(src => src.Symptom.Name));
-
-
         CreateMap<AdverseEvent, AdverseEventAdminDto>()
             .ForMember(dest => dest.Symptom,
-            opt => opt.MapFrom(src =>
-            src.Symptom.Name));
+            opt => opt.MapFrom(src => src.Symptom != null ? src.Symptom.Name : src.ReportedAs));
 
 
         //
 
 
         // Reporter
-        CreateMap<ReporterDto, Reporter>();
-
-        CreateMap<MedicalReviewer, Reporter>()
-                        .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.User.UserName))
-                        .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src => src.User.PhoneNumber))
-                        .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email));
-
         CreateMap<Reporter, ReporterDetailsDto>();
         CreateMap<Reporter, ReporterSummaryDto>();
-
-        CreateMap<Reporter, ReporterPdfDto>()
-            .ForMember(dest => dest.ProvinceName, opt => opt.MapFrom(src => src.Province.Name))
-            .ForMember(dest => dest.MunicipalityName, opt => opt.MapFrom(src => src.Municipality.Name));
 
         CreateMap<Reporter, ReporterAdminDto>();
 
 
 
         // AefiReport
-        CreateMap<PublicAefiReportDto, AefiReport>();
-        CreateMap<MedicalReportDto, AefiReport>();
-
         CreateMap<AefiReport, ReportSectionResponsibleDto>()
         .ForMember(
                 dest => dest.GlobalSeverityLevel,
@@ -164,27 +124,6 @@ public class AutomapperProfile : Profile
             )
         );
 
-        CreateMap<AefiReport, ReportMedicalReviewerDto>()
-            .ForMember(
-                dest => dest.AssignedDate,
-                opt => opt.MapFrom(src =>
-                    src.MedicalReviewAssignments
-                        .OrderByDescending(mra => mra.AssignedAt)
-                        .Select(mra => mra.AssignedAt)
-                        .FirstOrDefault()
-                    )
-            );
-
-        CreateMap<AefiReport, ReportUserDto>();
-
-        CreateMap<AefiReport, ReportPdfDto>()
-            .ForMember(dest => dest.GlobalSeverityLevel,
-                opt => opt.MapFrom(src =>
-                    src.AdverseEvents
-                        .OrderByDescending(a => a.SeverityLevel)
-                        .Select(a => a.SeverityLevel)
-                        .FirstOrDefault()));
-
         CreateMap<AefiReport, ReportSummaryAdminDto>()
             .ForMember(
                 dest => dest.GlobalSeverityLevel,
@@ -195,8 +134,8 @@ public class AutomapperProfile : Profile
                         .FirstOrDefault()
                 )
             )
-            .ForMember(dest => dest.VaccinesName, opt => opt.MapFrom(src => src.Vaccinations.Select(v => v.Lot.Vaccine.Name)))
-            .ForMember(dest => dest.AdverseEventsName, opt => opt.MapFrom(src => src.AdverseEvents.Select(a => a.Symptom.Name)));
+            .ForMember(dest => dest.VaccinesName, opt => opt.MapFrom(src => src.Vaccinations.Select(v => v.Vaccine != null ? v.Vaccine.Name : v.ReportedVaccine)))
+            .ForMember(dest => dest.AdverseEventsName, opt => opt.MapFrom(src => src.AdverseEvents.Select(a => a.ReportedAs ?? (a.Symptom != null ? a.Symptom.Name : null))));
 
 
         CreateMap<AefiReport, ReportDetailAdminDto>()
@@ -222,15 +161,10 @@ public class AutomapperProfile : Profile
 
         // medicalAssignment - Medical Reviews Dtos
 
-        CreateMap<MedicalReviewDto, MedicalReview>();
         CreateMap<MedicalReview, MedicalReviewResponseDto>();
 
-        CreateMap<MedicalReviewAssignmentDTO,
-                 MedicalReviewAssignment>();
+        
 
-
-        CreateMap<MedicalReviewAssignment, ReportUserDto>();
-        CreateMap<MedicalReviewAssignment, ReportMedicalReviewerDto>();
 
         CreateMap<MedicalReviewAssignment, AssignmentResponse>()
             .ForMember(dest => dest.MedicalReviewerName, opt => opt.MapFrom(src => src.MedicalReviewer.User.UserName))

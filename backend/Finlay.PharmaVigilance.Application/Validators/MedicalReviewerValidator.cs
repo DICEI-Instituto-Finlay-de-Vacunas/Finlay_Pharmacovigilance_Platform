@@ -26,7 +26,7 @@ public class MedicalReviewerValidator : IReportValidator<RegisterMedicalReviewer
 
         var dateOfBirth = ExtractDateHelper.ExtractDateOfBirht(reportDto.IdentityNumber);
 
-        var easternNow = TimeZoneHelper.GetEasternNow();
+        var easternNow = CubaTime.Now;
 
         if (dateOfBirth > easternNow)
             throw new ArgumentException(

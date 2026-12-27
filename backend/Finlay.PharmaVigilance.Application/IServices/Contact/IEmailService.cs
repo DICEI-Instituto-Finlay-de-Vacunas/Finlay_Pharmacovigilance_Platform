@@ -1,13 +1,10 @@
-using Finlay.PharmaVigilance.Application.DTO;
-using Finlay.PharmaVigilance.Domain.Enum;
-using Finlay.PharmaVigilance.Domain.Events;
-
 namespace Finlay.PharmaVigilance.Application.IServices;
 
 public interface IEmailService
 {
-    Task SendEmailAsync<T>(
-        string toEmail,
-        EmailTemplateType template,
-        T templateData) where T : IBasicTemplate;
+    /// <summary>False when no mail server is configured: notices then stay inside the platform.</summary>
+    bool IsConfigured { get; }
+
+    /// <summary>Throws if it could not be handed over; the notice is then tried again later.</summary>
+    Task SendAsync(string to, string subject, string html, CancellationToken cancellationToken = default);
 }

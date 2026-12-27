@@ -9,6 +9,8 @@ public class MedicalReviewAssignment : GuidEntity
     public Guid AefiReportId { get; set; }
     public DateTime AssignedAt { get; set; }
     public ReviewAssignmentStatus Status { get; set; }
+    /// <summary>When the municipal head was told that the review is late.</summary>
+    public DateTime? ExpirationNotifiedAt { get; set; }
     public string? RejectionReason { get; set; }
     public byte[] RowVersion { get; set; } = null!;
 

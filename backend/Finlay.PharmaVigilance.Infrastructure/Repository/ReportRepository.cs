@@ -21,12 +21,12 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
 
         if (!string.IsNullOrWhiteSpace(vaccineName))
         {
-            query = query.Where(ar => ar.Vaccinations.Any(v => v.Lot.Vaccine.Name == vaccineName));
+            query = query.Where(ar => ar.Vaccinations.Any(v => v.Vaccine!.Name == vaccineName));
         }
 
         if (!string.IsNullOrWhiteSpace(provinceName))
         {
-            query = query.Where(ar => ar.VaccinatedSubject.Province.Name == provinceName);
+            query = query.Where(ar => ar.VaccinatedSubject.Province!.Name == provinceName);
         }
 
         if (!string.IsNullOrWhiteSpace(severity))
@@ -48,125 +48,6 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
                 query = query.Where(r => r.Status == statusEnum);
             }
         }
-
-        return query;
-
-    }
-
-
-    public IQueryable<AefiReport> GetSectionResponsibleByFilter(
-        IQueryable<AefiReport> query,
-        ReportSectionResponsibleFilter filter)
-    {
-
-        if (!string.IsNullOrWhiteSpace(filter.VaccineName))
-        {
-            query = query.Where(ar =>
-            ar.Vaccinations.Any(v => v.Lot.Vaccine.Name == filter.VaccineName));
-        }
-
-        if (filter.VaccinationCenterId != null)
-        {
-            query = query.Where(ar => ar.Vaccinations.Any(v => v.VaccinationCenterId == filter.VaccinationCenterId));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.Severity))
-        {
-            if (Enum.TryParse<SeverityLevel>(filter.Severity, true, out var severityEnum))
-            {
-                query = query.Where(r =>
-                    r.AdverseEvents.Any(a =>
-                        a.SeverityLevel == severityEnum));
-            }
-
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.ReportStatus))
-        {
-            if (Enum.TryParse<ReportStatus>(filter.ReportStatus, true, out var statusEnum))
-            {
-                query = query.Where(r => r.Status == statusEnum);
-            }
-
-        }
-
-        else
-        {
-            query = query.Where(r => r.Status == ReportStatus.Reopened || r.Status == ReportStatus.Submitted);
-        }
-
-        if (filter.From.HasValue)
-        {
-            query = query.Where(r => r.ReportDate >= filter.From.Value);
-        }
-
-        if (filter.To.HasValue)
-        {
-            query = query.Where(r => r.ReportDate <= filter.To.Value);
-        }
-
-        bool asc = filter.Order?.ToLower() == "asc";
-
-
-        query = filter.SortBy?.ToLower() switch
-        {
-            "reportdate" => asc
-                ? query.OrderBy(r => r.ReportDate)
-                : query.OrderByDescending(r => r.ReportDate),
-
-            "vaccinatedsubject.fullname" => asc
-                ? query.OrderBy(r => r.VaccinatedSubject.FullName)
-                : query.OrderByDescending(r => r.VaccinatedSubject.FullName),
-
-            _ => query.OrderByDescending(r => r.ReportDate) // default
-        };
-
-        return query;
-
-    }
-
-
-
-
-
-
-    public IQueryable<AefiReport> GetMedicalReviewerByFilter(
-        IQueryable<AefiReport> query,
-        ReportMedicalReviewerFilter filter)
-    {
-
-        if (!string.IsNullOrWhiteSpace(filter.VaccineName))
-        {
-            query = query.Where(ar =>
-            ar.Vaccinations.Any(v => v.Lot.Vaccine.Name == filter.VaccineName));
-        }
-
-
-        if (!string.IsNullOrWhiteSpace(filter.Severity))
-        {
-            if (Enum.TryParse<SeverityLevel>(filter.Severity, true, out var severityEnum))
-            {
-                query = query.Where(r =>
-                    r.AdverseEvents.Any(a =>
-                        a.SeverityLevel == severityEnum));
-            }
-
-        }
-
-        bool asc = filter.Order?.ToLower() == "asc";
-
-        query = filter.SortBy?.ToLower() switch
-        {
-            "reportdate" => asc
-                ? query.OrderBy(r => r.ReportDate)
-                : query.OrderByDescending(r => r.ReportDate),
-
-            "vaccinatedsubject.fullname" => asc
-                ? query.OrderBy(r => r.VaccinatedSubject.FullName)
-                : query.OrderByDescending(r => r.VaccinatedSubject.FullName),
-
-            _ => query.OrderByDescending(r => r.ReportDate) // default
-        };
 
         return query;
 
@@ -199,7 +80,7 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
     {
 
         var data = await _entity
-                         .GroupBy(r => r.VaccinatedSubject.Province.Name)
+                         .GroupBy(r => r.VaccinatedSubject.Province!.Name ?? "Sin provincia")
                          .Select(g => new ProvinceReportStatusDto
                          {
                              ProvinceName = g.Key,
@@ -273,25 +154,25 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
             .Select(g => new
             {
                 VisitedDoctor = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.VisitedDoctor)),
+                    r.AdverseEvents.Any(a => a.VisitedDoctor == true)),
 
                 WentToEmergencyRoom = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.WentToEmergencyRoom)),
+                    r.AdverseEvents.Any(a => a.WentToEmergencyRoom == true)),
 
                 PermanentDisability = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.PermanentDisability)),
+                    r.AdverseEvents.Any(a => a.PermanentDisability == true)),
 
                 Anomaly = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.Anomaly)),
+                    r.AdverseEvents.Any(a => a.Anomaly == true)),
 
                 WasHospitalized = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.WasHospitalized)),
+                    r.AdverseEvents.Any(a => a.WasHospitalized == true)),
 
                 ResultedInDeath = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.ResultedInDeath)),
+                    r.AdverseEvents.Any(a => a.ResultedInDeath == true)),
 
                 NoComplications = g.Count(r =>
-                    r.AdverseEvents.Any(a => a.NoComplications))
+                    r.AdverseEvents.Any(a => a.NoComplications == true))
             })
             .FirstOrDefaultAsync();
 
@@ -414,8 +295,8 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
             .AsNoTracking()
             .Select(a => new
             {
-                Province = a.AefiReport.VaccinatedSubject.Municipality.Province.Name,
-                Municipality = a.AefiReport.VaccinatedSubject.Municipality.Name,
+                Province = a.AefiReport.VaccinatedSubject.Municipality!.Province.Name ?? "Sin provincia",
+                Municipality = a.AefiReport.VaccinatedSubject.Municipality!.Name ?? "Sin municipio",
 
                 DoctorId = a.MedicalReviewerId,
                 ReportId = a.AefiReportId,

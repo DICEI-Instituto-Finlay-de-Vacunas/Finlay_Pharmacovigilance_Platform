@@ -1,3 +1,6 @@
+using Finlay.PharmaVigilance.Infrastructure.Captcha;
+using Finlay.PharmaVigilance.Application.Common.EventBus;
+using Finlay.PharmaVigilance.Infrastructure.Outbox;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,12 +23,7 @@ using System.Text.Json;
 using Finlay.PharmaVigilance.Application.Repository;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Infrastructure.Email;
-using MassTransit;
-using Finlay.PharmaVigilance.Infrastructure.Settings;
 using Finlay.PharmaVigilance.Infrastructure.BackgroundServices;
-using Finlay.PharmaVigilance.Application.Common.EventBus;
-using Finlay.PharmaVigilance.Infrastructure.EventBus;
-using Finlay.PharmaVigilance.Infrastructure.Consumers;
 using Finlay.PharmaVigilance.Infrastructure.Encryption;
 using QuestPDF.Infrastructure;
 
@@ -47,13 +45,18 @@ public static class DependencyInjection
         // Database Configuration
         var connectionString = configuration.GetConnectionString("AppDbConnectionString");
 
+        // Fixed on purpose: asking the server would need it to be up before the API, and the lowest
+        // version keeps the queries valid both on MySQL 8 and on TiDB.
+        var serverVersion = ServerVersion.Parse(configuration["Database:ServerVersion"] ?? "8.0.11-mysql");
+
         services.AddScoped<AuditInterceptor>();
 
         services.AddDbContext<FinlayDbContext>((serviceProvider, options) =>
                 {
                     options.UseMySql(
                         connectionString,
-                        ServerVersion.AutoDetect(connectionString));
+                        serverVersion,
+                        mysql => mysql.EnableRetryOnFailure(3));
 
                     options.AddInterceptors(
                         serviceProvider.GetRequiredService<AuditInterceptor>());
@@ -82,21 +85,13 @@ public static class DependencyInjection
         // Authentication and Authorization
         services.AddAuth(configuration);
 
-        services.Configure<EmailJsSettings>(
-            configuration.GetSection("Email:EmailJS")
-        );
-
-        services.Configure<WhatsAppSettings>(
-            configuration.GetSection("WhatsApp")
-        );
-
         services.Configure<EncryptionOptions>(
             configuration.GetSection("Encryption")
         );
 
 
         //services.AddScoped<ICaptchaService, CaptchaService>();
-        services.AddScoped<ICaptchaService, FriendlyCaptchaService>();
+        services.AddHttpClient<ICaptchaService, FriendlyCaptchaService>(client => client.Timeout = TimeSpan.FromSeconds(8));
 
 
         // Add custom repositories and services       
@@ -106,46 +101,22 @@ public static class DependencyInjection
         // services.AddScoped<IPdfService, PdfService>();
 
         // Message
-        services.AddHttpClient<IEmailService, EmailJsService>();
-        services.AddHttpClient<IMessageService, WhatsAppService>();
 
 
-        // Messaging transport. RabbitMQ is the default. Set MESSAGING_TRANSPORT=InMemory to run
-        // without a broker (single instance deployments such as free-tier pilots).
-        var useInMemoryTransport = string.Equals(
-            configuration["MESSAGING_TRANSPORT"], "InMemory", StringComparison.OrdinalIgnoreCase);
-        var rabbitMqUrl = configuration["RABBITMQ_URL"] ?? "amqp://guest:guest@localhost:5672";
-        services.AddMassTransit(x =>
-        {
-            // x.AddConsumer<MedicalReviewerConsumer>();
-            //x.AddConsumer<AssignmentExpiredConsumer>();
-            //   x.AddConsumer<ReportConfirmationConsumer>();
-            x.AddConsumer<SectionReportAlertConsumer>();
-            x.AddConsumer<RegisterUserConsumer>();
-
-            if (useInMemoryTransport)
-            {
-                x.UsingInMemory((context, cfg) => cfg.ConfigureEndpoints(context));
-            }
-            else
-            {
-                x.UsingRabbitMq((context, cfg) =>
-                {
-                    cfg.Host(rabbitMqUrl);
-                    cfg.ConfigureEndpoints(context);
-                });
-            }
-        });
-
-
+        // Notices are stored in the database and sent from there (see Outbox).
+        if (!string.IsNullOrWhiteSpace(configuration["Email:Smtp:Host"]))
+            services.AddScoped<IEmailService, SmtpEmailService>();
+        else
+            services.AddHttpClient<IEmailService, EmailJsService>();
+        services.AddScoped<IEventBus, OutboxEventBus>();
+        services.AddScoped<NoticeSender>();
+        services.AddScoped<IActivationLinks>(p => p.GetRequiredService<NoticeSender>());
+        services.AddHostedService<OutboxWorker>();
 
         services.AddHostedService<AssignmentExpirationBackgroundService>();
-        services.AddScoped<IEventBus, MassTransitEventBus>();
 
         services.AddScoped<IIdentityManager, IdentityManager>();
         services.AddScoped<IAdverseEventRepository, AdverseEventRepository>();
-        services.AddScoped<IVaccinatedSubjectRepository, VaccinatedSubjectRepository>();
-        services.AddScoped<IReporterRepository, ReporterRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<ISymptomRepository, SymptomRepository>();
         services.AddScoped<IVaccinationRepository, VaccinationRepository>();

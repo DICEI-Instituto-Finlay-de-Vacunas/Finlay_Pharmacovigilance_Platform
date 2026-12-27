@@ -30,34 +30,20 @@ public class ReportDuplicateService : IReportDuplicateService
 
     public async Task<ReportDuplicate?> ValidateAndRegisterAsync(AefiReport report)
     {
-        try
+        var original = await _reportDuplicate.ValidateDuplicate(report);
+        if (original == null)
+            return null;
+
+        report.Status = ReportStatus.Draft;
+
+        return await _unitOfWork.GetRepository<ReportDuplicate>().CreateAsync(new ReportDuplicate
         {
-            var original = await _reportDuplicate.ValidateDuplicate(report);
-
-            if (original == null)
-                return null;
-
-            var reportDuplicate = new ReportDuplicate
-            {
-                EnumReportDuplicate = EnumReportDuplicate.IsPossibleDuplicate,
-                AefiReportOriginalId = original.Id,
-                AefiReportCopyId = report.Id,
-                AefiReportOriginal = original,
-                AefiReportCopy = report
-            };
-
-            report.Status = ReportStatus.Draft;
-
-            await _unitOfWork.GetRepository<ReportDuplicate>().CreateAsync(reportDuplicate);
-
-            return reportDuplicate;
-        }
-        catch (Exception ex)
-        {
-            throw new ArgumentException($"{ex}");
-        }
+            EnumReportDuplicate = EnumReportDuplicate.IsPossibleDuplicate,
+            AefiReportOriginalId = original.Id,
+            AefiReportOriginal = original,
+            AefiReportCopy = report
+        });
     }
-
 
     public async Task ResolveAsync(Guid duplicateId, ResolveDuplicateDto dto)
     {
@@ -85,7 +71,8 @@ public class ReportDuplicateService : IReportDuplicateService
         .GetByIdAsync(duplicate.AefiReportCopyId)
         ?? throw new KeyNotFoundException("Copy report not found.");
 
-        if (originalReport.VaccinatedSubject.MunicipalityId != sectionResponsible.MunicipalityId)
+        if (!await _unitOfWork.GetRepository<AefiReport>()
+                .GetAllByItems(ReportRules.InMunicipality(sectionResponsible.MunicipalityId), r => r.Id == originalReport.Id).AnyAsync())
         {
             throw new UnauthorizedAccessException("You can only resolve duplicates for reports in your municipality.");
         }
@@ -105,7 +92,7 @@ public class ReportDuplicateService : IReportDuplicateService
         }
 
         duplicate.ResolvedByUserId = userId;
-        duplicate.ResolvedAt = TimeZoneHelper.GetEasternNow();
+        duplicate.ResolvedAt = CubaTime.Now;
 
         await _unitOfWork.CompleteAsync();
 
@@ -130,7 +117,8 @@ public class ReportDuplicateService : IReportDuplicateService
 
         var belongsToMunicipality = await _unitOfWork.GetRepository<ReportDuplicate>()
             .GetAllByItems(d => d.Id == id
-                && d.AefiReportOriginal.VaccinatedSubject.MunicipalityId == sectionResponsible.MunicipalityId)
+                && (d.AefiReportOriginal.VaccinatedSubject.MunicipalityId == sectionResponsible.MunicipalityId
+                    || d.AefiReportOriginal.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == sectionResponsible.MunicipalityId)))
             .AnyAsync();
 
         // Same answer whether it does not exist or belongs to another municipality.

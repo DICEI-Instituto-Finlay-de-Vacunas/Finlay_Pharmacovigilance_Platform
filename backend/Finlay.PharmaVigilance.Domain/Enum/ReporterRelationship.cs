@@ -8,5 +8,6 @@ public enum ReporterRelationship
     Self,
     Parent,
     Doctor,
-    Other
+    Other,
+    NotReported
 }

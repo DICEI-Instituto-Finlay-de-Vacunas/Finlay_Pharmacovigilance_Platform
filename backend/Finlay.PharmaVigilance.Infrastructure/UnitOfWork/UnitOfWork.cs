@@ -64,6 +64,8 @@ public class UnitOfWork : IUnitOfWork
         return await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public void Discard() => _context.ChangeTracker.Clear();
+
     public void Dispose()
     {
         _context?.Dispose();

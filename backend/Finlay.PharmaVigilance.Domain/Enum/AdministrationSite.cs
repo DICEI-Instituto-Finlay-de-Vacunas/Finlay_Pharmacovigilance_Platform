@@ -5,5 +5,6 @@ public enum AdministrationSite
     LeftArm,
     RightArm,
     LeftThigh,
-    RightThigh
+    RightThigh,
+    NotReported
 }

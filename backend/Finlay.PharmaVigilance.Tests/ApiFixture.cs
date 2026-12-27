@@ -46,7 +46,8 @@ public class ApiFixture : IAsyncLifetime
     }
 
     /// <summary>Another instance of the API over the same database (used to simulate restarts).</summary>
-    public WebApplicationFactory<Program> CreateApp(IDictionary<string, string>? extra = null) =>
+    public WebApplicationFactory<Program> CreateApp(
+        IDictionary<string, string>? extra = null, Action<IServiceCollection>? services = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -54,11 +55,14 @@ public class ApiFixture : IAsyncLifetime
             builder.UseSetting("JwtSettings:Secret", "clave-ficticia-solo-para-pruebas-0123456789-abcdef");
             builder.UseSetting("Encryption:AesKey", Convert.ToBase64String(new byte[32]));
             builder.UseSetting("Encryption:BlindIndexKey", Convert.ToBase64String(Enumerable.Repeat((byte)1, 32).ToArray()));
-            builder.UseSetting("MESSAGING_TRANSPORT", "InMemory");
+            foreach (var limit in new[] { "ReportsPerHour", "AllReportsPerHour", "LoginsPerQuarter", "LookupsPerQuarter" })
+                builder.UseSetting($"Abuse:{limit}", "100000");
             builder.UseSetting("Demo:Seed", "true");
             builder.UseSetting("Demo:Password", Password);
             foreach (var (key, value) in extra ?? new Dictionary<string, string>())
                 builder.UseSetting(key, value);
+            if (services is not null)
+                builder.ConfigureServices(services);
         });
 
     public async Task DisposeAsync()

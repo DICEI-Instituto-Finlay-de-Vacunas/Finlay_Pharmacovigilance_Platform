@@ -16,8 +16,8 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
         var result = await _entity
             .Include(ad => ad.AefiReport)
             .Include(ad => ad.Symptom)
-            .Where(ad => ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId)
-            .GroupBy(ad => ad.Symptom.Name)
+            .Where(ad => (ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId || ad.AefiReport.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == municipalityId)))
+            .GroupBy(ad => ad.Symptom!.Name ?? ad.ReportedAs ?? "No informado")
             .Select(x => new SymptomStatsDto
             {
                 SymptomName = x.Key,
@@ -33,7 +33,7 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
     {
         var result = await _entity
             .Include(ad => ad.AefiReport)
-            .Where(ad => ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId)
+            .Where(ad => (ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId || ad.AefiReport.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == municipalityId)))
             .GroupBy(ad => ad.AefiReport.Id)
             .Select(g => new
             {
@@ -55,17 +55,17 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
     public async Task<SeriousDataDto> GetSeriousDataAsync(int municipalityId)
     {
         var result = await _entity
-            .Where(ad => ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId)
+            .Where(ad => (ad.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId || ad.AefiReport.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == municipalityId)))
             .GroupBy(ad => 1)
             .Select(g => new SeriousDataDto
             {
-                VisitedDoctor = g.Count(x => x.VisitedDoctor),
-                WentToEmergencyRoom = g.Count(x => x.WentToEmergencyRoom),
-                PermanentDisability = g.Count(x => x.PermanentDisability),
-                Anomaly = g.Count(x => x.Anomaly),
-                WasHospitalized = g.Count(x => x.WasHospitalized),
-                ResultedInDeath = g.Count(x => x.ResultedInDeath),
-                NoComplications = g.Count(x => x.NoComplications)
+                VisitedDoctor = g.Count(x => x.VisitedDoctor == true),
+                WentToEmergencyRoom = g.Count(x => x.WentToEmergencyRoom == true),
+                PermanentDisability = g.Count(x => x.PermanentDisability == true),
+                Anomaly = g.Count(x => x.Anomaly == true),
+                WasHospitalized = g.Count(x => x.WasHospitalized == true),
+                ResultedInDeath = g.Count(x => x.ResultedInDeath == true),
+                NoComplications = g.Count(x => x.NoComplications == true)
             })
             .FirstOrDefaultAsync() ?? new SeriousDataDto();
 
@@ -80,7 +80,7 @@ public class AdverseEventRepository : GenericRepository<AdverseEvent>, IAdverseE
     public async Task<IEnumerable<SymptomDistributionDto>> GetSymptomDistributionAsync()
     {
         var data = await _entity
-            .GroupBy(e => e.Symptom.Name)
+            .GroupBy(e => e.Symptom!.Name ?? e.ReportedAs ?? "No informado")
             .Select(g => new
             {
                 SymptomName = g.Key,

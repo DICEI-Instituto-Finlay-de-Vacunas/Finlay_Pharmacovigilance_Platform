@@ -12,9 +12,6 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      # No RabbitMQ on the free tier: events are handled in-process (single instance).
-      - key: MESSAGING_TRANSPORT
-        value: InMemory
       # Applies the EF Core migrations on every start.
       - key: Database__AutoMigrate
         value: "true"

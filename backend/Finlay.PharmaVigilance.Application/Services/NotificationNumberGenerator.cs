@@ -1,40 +1,26 @@
 using System.Security.Cryptography;
-using System.Text;
 using Finlay.PharmaVigilance.Application.IServices;
 
 namespace Finlay.PharmaVigilance.Application.Services;
 
+/// <summary>
+/// Short codes such as "K7M-4PQ": easy to copy and to dictate, without letters and digits that
+/// look or sound alike. Reports registered before keep their longer number.
+/// </summary>
 public class NotificationNumberGenerator : INotificationNumberGenerator
 {
-    /// <inheritdoc />
+    private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
     public string Generate()
     {
-        var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
-        var randomPart = GenerateSecureCode(8);
-
-        return $"AEFI-{datePart}-{randomPart}";
+        var code = RandomNumberGenerator.GetString(Alphabet, 6);
+        return $"{code[..3]}-{code[3..]}";
     }
 
-    /// <summary>
-    /// Generates a cryptographically secure random alphanumeric string.
-    /// </summary>
-    /// <param name="length">Desired length of the generated string.</param>
-    /// <returns>A secure random string composed of uppercase letters and digits.</returns>
-    private string GenerateSecureCode(int length)
+    /// <summary>What a person may type: lower case, spaces or a missing dash.</summary>
+    public static string Normalize(string typed)
     {
-        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        var bytes = new byte[length];
-
-        using var rng = RandomNumberGenerator.Create();
-        rng.GetBytes(bytes);
-
-        var result = new StringBuilder(length);
-
-        foreach (var b in bytes)
-        {
-            result.Append(chars[b % chars.Length]);
-        }
-
-        return result.ToString();
+        var code = typed.Trim().ToUpperInvariant().Replace(" ", "");
+        return code.Length == 6 && !code.Contains('-') ? $"{code[..3]}-{code[3..]}" : code;
     }
 }

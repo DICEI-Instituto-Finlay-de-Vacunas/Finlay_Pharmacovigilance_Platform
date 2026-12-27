@@ -1,8 +1,8 @@
-
 using System.Linq.Expressions;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Finlay.PharmaVigilance.Application.DTO;
+using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Application.IServices;
 using Finlay.PharmaVigilance.Application.IServices.Common;
@@ -13,295 +13,289 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finlay.PharmaVigilance.Application.Services;
 
-
-public class ReportQueryService : GenericQueryService<AefiReport, PublicAefiReportDto>,
-                                  IReportQueryService
+public class ReportQueryService(
+    IUnitOfWork unitOfWork,
+    IMapper mapper,
+    IUserContextService currentUser,
+    IReportRepository reports) : IReportQueryService
 {
-    private static readonly Expression<Func<AefiReport, object>>[] includes =
-                        { e => e.VaccinatedSubject,
-                        e=> e.Reporter,
-                         e=> e.Vaccinations,
-                         e=> e.AdverseEvents
-                        };
+    private static readonly ReportStatus[] Closed = [ReportStatus.Approved, ReportStatus.Rejected, ReportStatus.Closed];
 
-    private readonly IUserContextService _userContextService;
-    // private readonly IPdfService _pdfService;
-    private readonly IReportRepository _reportRepository;
-
-    public ReportQueryService(IUnitOfWork unitOfWork,
-        IMapper mapper,
-        IUserContextService userContextService,
-        IReportRepository reportRepository)
-        : base(unitOfWork, mapper)
+    public async Task<ReportStatusPublicDto> GetPublicStatusAsync(string notificationNumber)
     {
-        _userContextService = userContextService;
-        _reportRepository = reportRepository;
-    }
-
-    public override Expression<Func<AefiReport, object>>[] GetIncludes() => includes;
-
-
-
-    public async Task<ReportUserDto> GetReportByNotificationNumber(string notificationNumber)
-    {
-        var report = await _unitOfWork.GetRepository<AefiReport>()
-            .GetAllByItems(ar => ar.NotificationNumber == notificationNumber)
-            .AsNoTracking()
-            .ProjectTo<ReportUserDto>(_mapper.ConfigurationProvider)
-            .FirstOrDefaultAsync()
-            ?? throw new ArgumentNullException("Report not found");
-
-        var assignment = await _unitOfWork.GetRepository<MedicalReviewAssignment>()
-            .GetAllByItems(x => x.AefiReport.NotificationNumber == notificationNumber)
-            .OrderByDescending(x => x.AssignedAt)
-            .FirstOrDefaultAsync();
-
-        if (assignment != null)
-        {
-            report.AssignedAt = assignment.AssignedAt;
-
-            var review = await _unitOfWork.GetRepository<MedicalReview>()
-                .FirstOrDefaultAsync(x => x.MedicalReviewAssignmentId == assignment.Id);
-
-            if (review != null)
-                report.ReviewedAt = review.ReviewedAt;
-        }
-
-        return report;
-    }
-
-    // public async Task<byte[]> GetReportPdfByNotificationNumber(string notificationNumber, ReportPdfTemplateType templateType)
-    // {
-    //     if (string.IsNullOrWhiteSpace(notificationNumber))
-    //         throw new ArgumentNullException(nameof(notificationNumber), "Notification number is required.");
-
-    //     var report = await _unitOfWork.GetRepository<AefiReport>()
-    //                     .GetAllByItems(ar => ar.NotificationNumber == notificationNumber)
-    //                     .AsNoTracking()
-    //                     .ProjectTo<ReportPdfDto>(_mapper.ConfigurationProvider)
-    //                     .FirstOrDefaultAsync() ?? throw new ArgumentNullException("Report not found");
-
-    //     return _pdfService.GenerateReportPdf(report, templateType);
-    // }
-
-
-    public async Task<PagedResultDto<ReportMedicalReviewerDto>> GetReportAssigment(
-        PagedRequestDto paged,
-        ReportMedicalReviewerFilter filter)
-    {
-        var userId = _userContextService.GetUserId();
-
-        var medicalReviewer = await _unitOfWork.GetRepository<MedicalReviewer>()
-                                        .FirstOrDefaultAsync(sr => sr.UserId == userId);
-
-        if (medicalReviewer == null)
-            throw new UnauthorizedAccessException("User is not a medical reviewer");
-
-        var reportId = _unitOfWork.GetRepository<MedicalReviewAssignment>()
-                                .GetAllByItems(
-                                mra => mra.MedicalReviewerId == medicalReviewer.Id &&
-                                mra.Status == ReviewAssignmentStatus.Pending)
-                                .Select(a => a.AefiReportId)
-                                .Distinct();
-
-        var query = _unitOfWork.GetRepository<AefiReport>()
-                               .GetAllByItems(r => reportId.Contains(r.Id));
-
-
-        query = _reportRepository
-                        .GetMedicalReviewerByFilter(
-                            query,
-                            filter);
-
-        var totalItems = await query.CountAsync();
-
-        var items = await _unitOfWork.GetRepository<AefiReport>()
-                        .GetPaged(query, (paged.PageNumber - 1) * paged.PageSize, paged.PageSize)
-                        .AsNoTracking()
-                        .ProjectTo<ReportMedicalReviewerDto>(_mapper.ConfigurationProvider)
-                        .ToListAsync();
-
-
-        return new PagedResultDto<ReportMedicalReviewerDto>
-        {
-            Items = items,
-            TotalCount = totalItems,
-            PageNumber = paged.PageNumber,
-            PageSize = paged.PageSize,
-            NextPageUrl = paged.PageNumber * paged.PageSize < totalItems
-                       ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber + 1}&pageSize={paged.PageSize}"
-                       : null,
-            PreviousPageUrl = paged.PageNumber > 1
-                       ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber - 1}&pageSize={paged.PageSize}"
-                       : null
-
-        };
-
-
-    }
-
-    public async Task<PagedResultDto<ReportSectionResponsibleDto>> GetReportsBySectionResponsible(
-        PagedRequestDto paged,
-        ReportSectionResponsibleFilter filter)
-    {
-        var userId = _userContextService.GetUserId();
-
-        var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
-                                        .FirstOrDefaultAsync(sr => sr.UserId == userId);
-
-        if (sectionResponsible == null)
-            throw new UnauthorizedAccessException("User is not a section responsible");
-
-        if (filter.VaccinationCenterId != null)
-        {
-            var vaccinationCenter = await _unitOfWork.GetRepository<VaccinationCenter>()
-                    .GetByIdAsync(filter.VaccinationCenterId)
-                    ?? throw new ArgumentException("The specified vaccination center does not exist.");
-
-            if (vaccinationCenter.MunicipalityId != sectionResponsible.MunicipalityId)
+        var code = NotificationNumberGenerator.Normalize(notificationNumber);
+        return await reports.GetAllByItems(r => r.NotificationNumber == code)
+            .Select(r => new ReportStatusPublicDto
             {
-                throw new ArgumentException("The vaccination center does not belong to the section responsible's municipality.");
-            }
-        }
+                NotificationNumber = r.NotificationNumber,
+                Status = r.Status,
+                ReceivedAt = r.CreatedAt,
+                AssignedAt = r.MedicalReviewAssignments.Max(a => (DateTime?)a.AssignedAt),
+                ReviewedAt = r.MedicalReviewAssignments.Max(a => (DateTime?)a.MedicalReview!.ReviewedAt)
+            })
+            .FirstOrDefaultAsync()
+            ?? throw new KeyNotFoundException("No encontramos un reporte con ese código. Revise las letras.");
+    }
 
+    // ---------- Reviewer ----------
 
-        var reportIds = _unitOfWork.GetRepository<Alert>()
-                            .GetAllByItems(a => a.SectionResponsibleId == sectionResponsible.Id)
-                            .Select(a => a.AefiReportId)
-                            .Distinct();
+    public async Task<PagedResultDto<ReportListItemDto>> GetForReviewerAsync(PagedRequestDto paged, ReportListFilter filter)
+    {
+        var me = await CurrentReviewerAsync();
+        var status = filter.State == "done" ? ReviewAssignmentStatus.Completed : ReviewAssignmentStatus.Pending;
 
+        var query = filter.State == "all"
+            ? reports.GetAllByItems(r => r.MedicalReviewAssignments.Any(a => a.MedicalReviewerId == me.Id
+                && (a.Status == ReviewAssignmentStatus.Pending || a.Status == ReviewAssignmentStatus.Completed)))
+            : reports.GetAllByItems(r => r.MedicalReviewAssignments.Any(a => a.MedicalReviewerId == me.Id && a.Status == status));
 
-        IQueryable<AefiReport> reportsQuery = _unitOfWork.GetRepository<AefiReport>()
-                                .GetAllByItems(r => reportIds.Contains(r.Id));
+        return await ListAsync(query, paged, filter);
+    }
 
-        reportsQuery = _reportRepository
-                        .GetSectionResponsibleByFilter(
-                            reportsQuery,
-                            filter);
+    public async Task<ReportDetailDto> GetDetailForReviewerAsync(Guid reportId)
+    {
+        var me = await CurrentReviewerAsync();
+        return await DetailAsync(r => r.Id == reportId && r.MedicalReviewAssignments.Any(a => a.MedicalReviewerId == me.Id
+                && (a.Status == ReviewAssignmentStatus.Pending || a.Status == ReviewAssignmentStatus.Completed)))
+            ?? throw new KeyNotFoundException("Este reporte no está asignado a usted.");
+    }
 
-        var totalItems = await reportsQuery.CountAsync();
+    // ---------- Municipal head ----------
 
-        var items = await _unitOfWork.GetRepository<AefiReport>()
-                        .GetPaged(reportsQuery, (paged.PageNumber - 1) * paged.PageSize, paged.PageSize)
-                        .AsNoTracking()
-                        .ProjectTo<ReportSectionResponsibleDto>(_mapper.ConfigurationProvider)
-                        .ToListAsync();
+    public async Task<PagedResultDto<ReportListItemDto>> GetForMunicipalHeadAsync(PagedRequestDto paged, ReportListFilter filter)
+    {
+        var me = await CurrentHeadAsync();
+        var query = reports.GetAllByItems(ReportRules.InMunicipality(me.MunicipalityId), r => r.Status != ReportStatus.Draft);
 
-        return new PagedResultDto<ReportSectionResponsibleDto>
+        var now = CubaTime.Now;
+        query = filter.State switch
         {
-            Items = items,
-            TotalCount = totalItems,
-            PageNumber = paged.PageNumber,
-            PageSize = paged.PageSize,
-            NextPageUrl = paged.PageNumber * paged.PageSize < totalItems
-                        ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber + 1}&pageSize={paged.PageSize}"
-                        : null,
-            PreviousPageUrl = paged.PageNumber > 1
-                        ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber - 1}&pageSize={paged.PageSize}"
-                        : null
-
+            "unassigned" => query.Where(NeedsReviewer),
+            "assigned" => query.Where(r => r.MedicalReviewAssignments.Any(a => a.Status == ReviewAssignmentStatus.Pending)),
+            "late" => query.Where(IsLateAt(now)),
+            "done" => query.Where(r => Closed.Contains(r.Status)),
+            "all" => query,
+            _ => query.Where(r => !Closed.Contains(r.Status))
         };
 
+        return await ListAsync(query, paged, filter);
+    }
+
+    public async Task<ReportDetailDto> GetDetailForMunicipalHeadAsync(Guid reportId)
+    {
+        var me = await CurrentHeadAsync();
+        return await DetailAsync(ReportRules.InMunicipality(me.MunicipalityId), r => r.Id == reportId)
+            ?? throw new KeyNotFoundException("Este reporte no es de su municipio.");
+    }
+
+    private static readonly Expression<Func<AefiReport, bool>> NeedsReviewer = r =>
+        !Closed.Contains(r.Status) && !r.MedicalReviewAssignments.Any(a => a.Status == ReviewAssignmentStatus.Pending);
+
+    /// <summary>Same limits as ReportRules.DueAt and ReportRules.AssignBefore.</summary>
+    private static Expression<Func<AefiReport, bool>> IsLateAt(DateTime now)
+    {
+        DateTime oneDay = now.AddHours(-24), threeDays = now.AddDays(-3), sevenDays = now.AddDays(-7);
+        return r => !Closed.Contains(r.Status) && (
+            r.MedicalReviewAssignments.Any(a => a.Status == ReviewAssignmentStatus.Pending)
+                ? r.MedicalReviewAssignments.Any(a => a.Status == ReviewAssignmentStatus.Pending && (a.AssignedAt < sevenDays
+                    || (a.AssignedAt < oneDay && r.AdverseEvents.Any(e => e.IsWarningSign
+                        || e.SeverityLevel == SeverityLevel.Serious || e.CurrentStatus == PatientStatus.Fatal))))
+                : r.CreatedAt < threeDays || (r.CreatedAt < oneDay && r.AdverseEvents.Any(e => e.IsWarningSign
+                        || e.SeverityLevel == SeverityLevel.Serious || e.CurrentStatus == PatientStatus.Fatal)));
+    }
+
+    // ---------- Administrator ----------
+
+    public Task<PagedResultDto<ReportListItemDto>> GetUnassignedAsync(PagedRequestDto paged)
+    {
+        var heads = unitOfWork.GetRepository<SectionResponsible>().GetAll();
+        var query = reports.GetAllByItems(r => !Closed.Contains(r.Status)
+            && !r.Alerts.Any(a => a.IsActive)
+            && !heads.Any(h => h.MunicipalityId == r.VaccinatedSubject.MunicipalityId));
+        return ListAsync(query, paged, new ReportListFilter());
     }
 
     public async Task<PagedResultDto<ReportSummaryAdminDto>> GetFilter(
-        PagedRequestDto paged,
-        string? vaccineName,
-        string? provinceName,
-        string? severity,
-        string? reportStatus
-    )
+        PagedRequestDto paged, string? vaccineName, string? provinceName, string? severity, string? reportStatus)
     {
+        var query = reports.GetByFilter(vaccineName, provinceName, severity, reportStatus);
+        var total = await query.CountAsync();
+        var items = await query.OrderByDescending(r => r.CreatedAt)
+            .Skip((paged.PageNumber - 1) * paged.PageSize).Take(paged.PageSize)
+            .AsNoTracking()
+            .ProjectTo<ReportSummaryAdminDto>(mapper.ConfigurationProvider)
+            .ToListAsync();
+        return Page(items, total, paged);
+    }
 
-        var query = _reportRepository.GetByFilter(
-            vaccineName, provinceName, severity, reportStatus);
+    public async Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId) =>
+        await reports.GetAllByItems(r => r.Id == reportId)
+            .AsNoTracking()
+            .ProjectTo<ReportDetailAdminDto>(mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync()
+        ?? throw new KeyNotFoundException("Ese reporte no existe.");
 
+    // ---------- Shared ----------
 
-        var totalItems = await query.CountAsync();
+    private static async Task<PagedResultDto<ReportListItemDto>> ListAsync(
+        IQueryable<AefiReport> query, PagedRequestDto paged, ReportListFilter filter)
+    {
+        if (filter.Urgent)
+            query = query.Where(ReportRules.IsUrgent);
 
-        var items = await _reportRepository
-                    .GetPaged(query, (paged.PageNumber - 1) * paged.PageSize, paged.PageSize)
-                    .AsNoTracking()
-                    .ProjectTo<ReportSummaryAdminDto>(_mapper.ConfigurationProvider)
-                    .ToListAsync();
+        if (!string.IsNullOrWhiteSpace(filter.VaccineName))
+            query = query.Where(r => r.Vaccinations.Any(v => v.Vaccine!.Name == filter.VaccineName));
 
-        var reportIds = items.Select(i => i.Id).ToList();
-
-        var reviewerData = await _unitOfWork.GetRepository<MedicalReviewer>()
-                            .GetAll()
-                            .SelectMany(mr => mr.MedicalReviews, (mr, mra) => new
-                            {
-                                mra.AefiReportId,
-                                mr.User.UserName
-                            })
-                            .Where(x => reportIds.Contains(x.AefiReportId))
-                            .ToListAsync();
-
-        // Diccionario para lookup rápido
-        var reviewerMap = reviewerData
-                        .GroupBy(x => x.AefiReportId)
-                        .ToDictionary(x => x.Key, x => x.First().UserName);
-
-        // Map en memoria
-        foreach (var item in items)
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            if (reviewerMap.TryGetValue(item.Id, out var userName))
-            {
-                item.MedicalReviewerName = userName;
-            }
+            var text = filter.Search.Trim();
+            var code = NotificationNumberGenerator.Normalize(text);
+            query = query.Where(r => r.NotificationNumber.Contains(code)
+                || r.VaccinatedSubject.FullName!.Contains(text)
+                || r.Reporter.PhoneNumber!.Contains(text));
         }
 
+        var total = await query.CountAsync();
+        var page = Math.Max(1, paged.PageNumber);
 
-        return new PagedResultDto<ReportSummaryAdminDto>
+        // The most serious and the oldest first.
+        var rows = await query.AsNoTracking()
+            .OrderByDescending(r => r.AdverseEvents.Any(e => e.IsWarningSign
+                || e.SeverityLevel == SeverityLevel.Serious || e.CurrentStatus == PatientStatus.Fatal))
+            .ThenBy(r => r.CreatedAt).ThenBy(r => r.Id)
+            .Skip((page - 1) * paged.PageSize).Take(paged.PageSize)
+            .AsSplitQuery()
+            .Include(r => r.VaccinatedSubject).ThenInclude(s => s.Municipality).ThenInclude(m => m!.Province)
+            .Include(r => r.Vaccinations).ThenInclude(v => v.Vaccine)
+            .Include(r => r.AdverseEvents).ThenInclude(e => e.Symptom)
+            .Include(r => r.MedicalReviewAssignments).ThenInclude(a => a.MedicalReviewer).ThenInclude(m => m.User)
+            .ToListAsync();
+
+        return Page(rows.Select(ToListItem).ToList(), total, paged);
+    }
+
+    private static ReportListItemDto ToListItem(AefiReport r)
+    {
+        var urgent = IsUrgent(r);
+        var assignment = CurrentAssignment(r);
+        var due = assignment is null
+            ? ReportRules.AssignBefore(r.CreatedAt, urgent)
+            : ReportRules.DueAt(assignment.AssignedAt, urgent);
+        var open = !Closed.Contains(r.Status);
+        return new ReportListItemDto
         {
-            Items = items,
-            TotalCount = totalItems,
-            PageNumber = paged.PageNumber,
-            PageSize = paged.PageSize,
-            NextPageUrl = paged.PageNumber * paged.PageSize < totalItems
-                        ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber + 1}&pageSize={paged.PageSize}"
-                        : null,
-            PreviousPageUrl = paged.PageNumber > 1
-                        ? $"{paged.BaseUrl}?pageNumber={paged.PageNumber - 1}&pageSize={paged.PageSize}"
-                        : null
-
+            Id = r.Id,
+            NotificationNumber = r.NotificationNumber,
+            Version = r.Version,
+            Status = r.Status,
+            Source = r.Source,
+            ReceivedAt = r.CreatedAt,
+            PatientName = r.VaccinatedSubject.FullName,
+            AgeMonths = AgeMonths(r.VaccinatedSubject),
+            Gender = r.VaccinatedSubject.Gender,
+            MunicipalityName = r.VaccinatedSubject.Municipality?.Name,
+            ProvinceName = r.VaccinatedSubject.Municipality?.Province.Name,
+            Vaccines = r.Vaccinations.Select(v => v.Vaccine?.Name ?? v.ReportedVaccine).ToList(),
+            Events = r.AdverseEvents.Select(e => e.ReportedAs ?? e.Symptom?.Name).ToList(),
+            IsUrgent = urgent,
+            PrefersCall = r.PrefersCall,
+            SenderVerified = r.SenderVerified,
+            ReviewerName = assignment?.MedicalReviewer.User.UserName,
+            AssignedAt = assignment?.AssignedAt,
+            DueAt = open ? due : null,
+            IsLate = open && CubaTime.Now > due
         };
     }
 
-
-    public async Task<ReportDashboardDto> GetReportDashboard()
+    private async Task<ReportDetailDto?> DetailAsync(params Expression<Func<AefiReport, bool>>[] which)
     {
+        var r = await reports.GetAllByItems(which)
+            .AsNoTracking().AsSplitQuery()
+            .Include(x => x.VaccinatedSubject).ThenInclude(s => s.Municipality).ThenInclude(m => m!.Province)
+            .Include(x => x.Reporter)
+            .Include(x => x.Vaccinations).ThenInclude(v => v.Vaccine)
+            .Include(x => x.Vaccinations).ThenInclude(v => v.Lot)
+            .Include(x => x.Vaccinations).ThenInclude(v => v.VaccinationCenter)
+            .Include(x => x.AdverseEvents).ThenInclude(e => e.Symptom)
+            .Include(x => x.MedicalReviewAssignments).ThenInclude(a => a.MedicalReviewer).ThenInclude(m => m.User)
+            .Include(x => x.MedicalReviewAssignments).ThenInclude(a => a.MedicalReview)
+            .Include(x => x.Contributions)
+            .FirstOrDefaultAsync();
+        if (r is null)
+            return null;
 
-        return new ReportDashboardDto
+        var urgent = IsUrgent(r);
+        var assignment = CurrentAssignment(r);
+        var s = r.VaccinatedSubject;
+
+        return new ReportDetailDto
         {
-            TotalReport = await _unitOfWork.GetRepository<AefiReport>()
-                            .GetAll()
-                            .CountAsync(),
-            CompletedReport = await _unitOfWork.GetRepository<AefiReport>()
-                                .GetAllByItems(ar => ar.Status == ReportStatus.Approved)
-                                .CountAsync(),
-            InRevisionReport = await _unitOfWork.GetRepository<AefiReport>()
-                                .GetAllByItems(ar => ar.Status == ReportStatus.UnderReview)
-                                .CountAsync(),
-            TodayReport = await _unitOfWork.GetRepository<AefiReport>()
-                                .GetAllByItems(ar => ar.ReportDate.Date == DateTime.Today.Date)
-                                .CountAsync(),
+            Id = r.Id,
+            NotificationNumber = r.NotificationNumber,
+            Version = r.Version,
+            Status = r.Status,
+            Source = r.Source,
+            ReportDate = r.ReportDate,
+            ReceivedAt = r.CreatedAt,
+            Narrative = r.Narrative,
+            PrefersCall = r.PrefersCall,
+            SenderVerified = r.SenderVerified,
+            IsUrgent = urgent,
+            Subject = new(s.FullName, s.IdentityNumber?.Value, AgeMonths(s), s.Gender, s.IsPregnant, s.MunicipalityId,
+                s.Municipality?.Name, s.Municipality?.Province.Name, s.Address, s.PhoneNumber, s.Email,
+                s.CurrentMedications, s.Allergies, s.MedicalHistory),
+            Reporter = new(r.Reporter.FullName, r.Reporter.ReporterRelationship, r.Reporter.PhoneNumber, r.Reporter.Email,
+                r.Reporter.ProfessionalLicense, r.Reporter.Institution),
+            Vaccinations = r.Vaccinations.OrderBy(v => v.AdministrationDate).ThenBy(v => v.Id).Select(v =>
+                new ReportDetailDto.VaccinationDetail(v.Id, v.VaccineId, v.Vaccine?.Name, v.ReportedVaccine, v.AdministrationDate,
+                    v.DatePrecision, v.Lot?.LotNumber ?? v.ReportedLot, v.DoseNumber, v.Site,
+                    v.VaccinationCenter?.Name ?? v.ReportedCenter)).ToList(),
+            Events = r.AdverseEvents.OrderByDescending(e => e.IsWarningSign).ThenBy(e => e.Id).Select(e =>
+                new ReportDetailDto.EventDetail(e.Id, e.ReportedAs, e.IsWarningSign, e.SymptomId, e.Symptom?.Name, e.Description,
+                    e.StartDate, e.FinishDate, e.CurrentStatus, e.Intensity, e.SeverityLevel, e.VisitedDoctor,
+                    e.WentToEmergencyRoom, e.WasHospitalized, e.PermanentDisability, e.Anomaly, e.ResultedInDeath, e.DeathDate,
+                    e.LaboratoryResults, e.MedDRACode, e.RetClassification)).ToList(),
+            Contributions = r.Contributions.OrderBy(c => c.CreatedAt).Select(c =>
+                new ReportDetailDto.ContributionDto(c.ItemId, c.Field, c.Value, c.Origin, c.ContributorName, c.CreatedAt)).ToList(),
+            Assignment = assignment is null ? null : new(assignment.MedicalReviewerId, assignment.MedicalReviewer.User.UserName,
+                assignment.AssignedAt, ReportRules.DueAt(assignment.AssignedAt, urgent),
+                assignment.Status == ReviewAssignmentStatus.Pending && CubaTime.Now > ReportRules.DueAt(assignment.AssignedAt, urgent),
+                assignment.Status),
+            Review = assignment?.MedicalReview is { } review
+                ? new(review.Causality, review.ClinicalSignificance, review.ReviewedAt) : null
         };
     }
 
+    private static bool IsUrgent(AefiReport r) => r.AdverseEvents.Any(e => e.GetPriority() == ReportPriority.High);
 
-    public async Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId)
+    private static MedicalReviewAssignment? CurrentAssignment(AefiReport r) => r.MedicalReviewAssignments
+        .Where(a => a.Status is ReviewAssignmentStatus.Pending or ReviewAssignmentStatus.Completed)
+        .MaxBy(a => a.AssignedAt);
+
+    private static int? AgeMonths(VaccinatedSubject s) =>
+        s.ReportedAgeMonths ?? (s.IdentityNumber is null ? null : s.IdentityNumber.Age * 12);
+
+    private static PagedResultDto<T> Page<T>(List<T> items, int total, PagedRequestDto paged) => new()
     {
-        var reportDetail = await _reportRepository
-                        .GetAllByItems(r => r.Id == reportId)
-                        .AsNoTracking()
-                        .ProjectTo<ReportDetailAdminDto>(_mapper.ConfigurationProvider)
-                        .FirstOrDefaultAsync() ?? throw new ArgumentNullException("Report not found");
+        Items = items,
+        TotalCount = total,
+        PageNumber = Math.Max(1, paged.PageNumber),
+        PageSize = paged.PageSize,
+        NextPageUrl = null,
+        PreviousPageUrl = null
+    };
 
-
-        return reportDetail;
-
+    private async Task<MedicalReviewer> CurrentReviewerAsync()
+    {
+        var userId = currentUser.GetUserId();
+        return await unitOfWork.GetRepository<MedicalReviewer>().FirstOrDefaultAsync(m => m.UserId == userId)
+            ?? throw new UnauthorizedAccessException("User is not a medical reviewer.");
     }
 
-
+    private async Task<SectionResponsible> CurrentHeadAsync()
+    {
+        var userId = currentUser.GetUserId();
+        return await unitOfWork.GetRepository<SectionResponsible>().FirstOrDefaultAsync(m => m.UserId == userId)
+            ?? throw new UnauthorizedAccessException("User is not a section responsible.");
+    }
 }

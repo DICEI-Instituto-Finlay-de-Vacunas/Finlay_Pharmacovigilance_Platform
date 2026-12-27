@@ -55,6 +55,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IUserContextService, UserContextService>();
+        services.AddSingleton<AbuseGuard>();
 
         return services;
     }

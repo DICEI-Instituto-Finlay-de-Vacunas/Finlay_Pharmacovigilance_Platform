@@ -1,82 +1,45 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Finlay.PharmaVigilance.Application.DTO;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.Extensions.Configuration;
-using System.Text;
-using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
-namespace Finlay.PharmaVigilance.Infrastructure;
+namespace Finlay.PharmaVigilance.Infrastructure.Captcha;
 
-public class FriendlyCaptchaService : ICaptchaService
+public class FriendlyCaptchaService(
+    IConfiguration configuration, HttpClient http, ILogger<FriendlyCaptchaService> logger) : ICaptchaService
 {
-    private readonly IConfiguration _config;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IHostEnvironment _environment;
-    private readonly ILogger<FriendlyCaptchaService> _logger;
-
-    public FriendlyCaptchaService(
-        IConfiguration config,
-        IHttpClientFactory httpClientFactory,
-        IHostEnvironment environment,
-        ILogger<FriendlyCaptchaService> logger)
+    public async Task<CaptchaResult> VerifyAsync(string? token)
     {
-        _config = config;
-        _httpClientFactory = httpClientFactory;
-        _environment = environment;
-        _logger = logger;
-    }
-
-    public async Task<bool> VerifyToken(string token)
-    {
-        // Local development without keys: there is no service to ask.
-        if (_environment.IsDevelopment() && string.IsNullOrEmpty(_config["FriendlyCaptcha:ApiKey"]))
-            return true;
+        var apiKey = configuration["FriendlyCaptcha:ApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(token))
+            return CaptchaResult.Unavailable;
 
         try
         {
-            var apiKey = _config["FriendlyCaptcha:ApiKey"];
-            var siteKey = _config["FriendlyCaptcha:SiteKey"];
-
-            var client = _httpClientFactory.CreateClient();
-
-            client.DefaultRequestHeaders.Add("X-API-Key", apiKey);
-
-            var payload = new
+            using var request = new HttpRequestMessage(HttpMethod.Post, configuration["FriendlyCaptcha:VerifyUrl"]
+                ?? "https://global.frcapi.com/api/v2/captcha/siteverify")
             {
-                response = token,
-                sitekey = siteKey
+                Content = JsonContent.Create(new { response = token, sitekey = configuration["FriendlyCaptcha:SiteKey"] })
             };
+            request.Headers.Add("X-API-Key", apiKey);
 
-            var content = new StringContent(
-                JsonSerializer.Serialize(payload),
-                Encoding.UTF8,
-                "application/json"
-            );
+            using var response = await http.SendAsync(request);
+            if ((int)response.StatusCode >= 500)
+                return CaptchaResult.Unavailable;
 
-            var response = await client.PostAsync(
-                "https://global.frcapi.com/api/v2/captcha/siteverify",
-                content
-            );
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (json.RootElement.TryGetProperty("success", out var success) && success.GetBoolean())
+                return CaptchaResult.Valid;
 
-            var json = await response.Content.ReadAsStringAsync();
-
-
-            var result = JsonSerializer.Deserialize<FriendlyCaptchaResponse>(json);
-
-            if (result?.success != true)
-            {
-                // The body only carries an error code (no secrets, no personal data).
-                _logger.LogWarning("Friendly Captcha rejected the token (HTTP {Status})", (int)response.StatusCode);
-                return false;
-            }
-
-            return true;
+            logger.LogWarning("Friendly Captcha rejected the token (HTTP {Status})", (int)response.StatusCode);
+            // 401 and 403 mean that OUR key is wrong; people must not pay for that.
+            return (int)response.StatusCode is 401 or 403 ? CaptchaResult.Unavailable : CaptchaResult.Rejected;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            _logger.LogError(ex, "Friendly Captcha could not be reached");
-            return false;
+            logger.LogWarning("Friendly Captcha could not be reached");
+            return CaptchaResult.Unavailable;
         }
     }
 }

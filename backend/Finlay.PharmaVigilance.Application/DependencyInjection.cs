@@ -45,16 +45,12 @@ public static class DependencyInjection
         services.AddScoped<IUserCommandServices, UserCommandService>();
 
         // reporter
+        services.AddScoped<ReportFields>();
         services.AddScoped<IReportCommandService, ReportCommandService>();
         services.AddScoped<IReportQueryService, ReportQueryService>();
         services.AddScoped<IReportDuplicateService, ReportDuplicateService>();
 
         // Report Validators - Chain of Responsibility pattern for comprehensive validation
-        services.AddScoped<IReportValidator<ReportDto>, ReportDateValidator>();
-        services.AddScoped<IReportValidator<PublicAefiReportDto>, ReporterValidator>();
-        services.AddScoped<IReportValidator<ReportDto>, VaccinatedSubjectValidator>();
-        services.AddScoped<IReportValidator<ReportDto>, VaccinationValidator>();
-        services.AddScoped<IReportValidator<ReportDto>, AdverseEventValidator>();
         services.AddScoped<IReportValidator<RegisterMedicalReviewerDto>, MedicalReviewerValidator>();
 
         // Notification Number Generator
@@ -62,7 +58,6 @@ public static class DependencyInjection
 
         // Medical review
         services.AddScoped<IMedicalReviewCommandService, MedicalReviewCommandService>();
-        services.AddScoped<IMedicalReviewQueryService, MedicalReviewQueryService>();
 
         services.AddScoped<IMedicalReviewAssignmentCommandService, MedicalReviewAssignmentCommandService>();
 
@@ -81,7 +76,6 @@ public static class DependencyInjection
 
 
         // services.AddScoped<IVaccinatedSubjectService, VaccinatedSubjectService>();
-        services.AddScoped<IReporterService, ReporterService>();
 
         services.AddScoped<IAssignmentExpirationService, AssignmentExpirationService>();
 

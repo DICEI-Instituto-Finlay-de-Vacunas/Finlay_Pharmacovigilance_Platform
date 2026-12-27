@@ -25,7 +25,7 @@ services:
       JwtSettings__Secret: clave-publica-solo-para-desarrollo-local-0123456789
       Encryption__AesKey: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
       Encryption__BlindIndexKey: MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=
-      MESSAGING_TRANSPORT: InMemory
+      Frontend__BaseUrl: http://localhost:8080
       Demo__Seed: "true"
       Demo__Password: Ficticia-2027!
     ports: ["127.0.0.1:5137:5137"]

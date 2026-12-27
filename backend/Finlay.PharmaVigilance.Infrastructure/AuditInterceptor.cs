@@ -40,7 +40,7 @@ public class AuditInterceptor : SaveChangesInterceptor
         if (context == null)
             return;
 
-        var now = TimeZoneHelper.GetEasternNow();
+        var now = CubaTime.Now;
 
         var auditLogs = new List<AuditLog>();
 
@@ -83,7 +83,7 @@ public class AuditInterceptor : SaveChangesInterceptor
             if (entry.Entity is not BasicEntity)
                 continue;
 
-            if (entry.Entity is AuditLog)
+            if (entry.Entity is AuditLog or OutboxMessage)
                 continue;
 
             if (entry.State is not (

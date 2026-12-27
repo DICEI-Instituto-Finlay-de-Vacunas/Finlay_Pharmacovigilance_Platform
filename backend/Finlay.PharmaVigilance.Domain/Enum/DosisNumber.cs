@@ -7,5 +7,6 @@ public enum DoseNumber
     Segunda,
     Tercera,
     Refuerzo,
-    Única
+    Única,
+    NotReported
 }

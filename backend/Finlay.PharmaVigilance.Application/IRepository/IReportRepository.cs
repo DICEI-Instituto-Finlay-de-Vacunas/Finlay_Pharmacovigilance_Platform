@@ -13,15 +13,6 @@ public interface IReportRepository : IGenericRepository<AefiReport>
         string? reportStatus);
 
 
-    IQueryable<AefiReport> GetSectionResponsibleByFilter(
-        IQueryable<AefiReport> query,
-        ReportSectionResponsibleFilter filter);
-
-
-    IQueryable<AefiReport> GetMedicalReviewerByFilter(
-        IQueryable<AefiReport> query,
-        ReportMedicalReviewerFilter filter);
-
     Task<ReportStatusDto?> GetReportStatus(params Expression<Func<AefiReport, bool>>[] expressions);
 
     Task<IEnumerable<ProvinceReportStatusDto>> GetReportStatusByProvinces();

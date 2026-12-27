@@ -29,4 +29,7 @@ public interface IUnitOfWork : IDisposable
     /// <param name="cancellationToken">A token to cancel the operation, if needed.</param>
     /// <returns>A Task representing the asynchronous operation, returning the number of state entries written to the database.</returns>
     Task<int> CompleteAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets the changes that were not saved.</summary>
+    void Discard();
 }

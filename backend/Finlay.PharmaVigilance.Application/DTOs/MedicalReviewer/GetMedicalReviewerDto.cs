@@ -19,6 +19,8 @@ public class GetMedicalReviewerListDto
 
 public class GetMedicalReviewerDetailDto
 {
+    public Guid Id { get; set; }
+    public bool IsActive { get; set; }
     public string FullName { get; set; } = null!;
     public string Institution { get; set; } = null!;
     public string PhoneNumber { get; set; } = null!;

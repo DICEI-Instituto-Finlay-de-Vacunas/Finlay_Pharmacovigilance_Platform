@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.IServices;
 using AutoMapper;
 using Finlay.PharmaVigilance.Application.Authentication;
 using Finlay.PharmaVigilance.Application.Common.EventBus;
@@ -29,6 +30,7 @@ public class MedicalReviewerService : IMedicalReviewerService
     private readonly IEnumerable<IReportValidator<RegisterMedicalReviewerDto>> _validators;
     private readonly ILogger<MedicalReviewerService> _logger;
     private readonly IEventBus _eventBus;
+    private readonly IActivationLinks _activationLinks;
 
     /// <summary>
     /// Initializes a new instance of the MedicalReviewerService class.
@@ -40,6 +42,7 @@ public class MedicalReviewerService : IMedicalReviewerService
         IUserContextService userContextService,
         IMedicalReviewerRepository medical,
         IEventBus eventBus,
+        IActivationLinks activationLinks,
         IEnumerable<IReportValidator<RegisterMedicalReviewerDto>> validators,
         ILogger<MedicalReviewerService> logger)
     {
@@ -48,6 +51,7 @@ public class MedicalReviewerService : IMedicalReviewerService
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork)); ;
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper)); ;
         _userContextService = userContextService ?? throw new ArgumentNullException(nameof(userContextService)); ;
+        _activationLinks = activationLinks;
         _medical = medical ?? throw new ArgumentNullException(nameof(medical)); ;
         _validators = validators ?? throw new ArgumentNullException(nameof(validators));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -59,8 +63,7 @@ public class MedicalReviewerService : IMedicalReviewerService
     /// </summary>
     public async Task<string> RegisterMedicalReviewerAsync(RegisterMedicalReviewerDto registerDto)
     {
-        _logger.LogInformation("Starting public AEFI report creation process");
-
+        
         // Validate inputs
         if (registerDto == null)
             throw new ArgumentNullException(nameof(registerDto), "Registration DTO cannot be null.");
@@ -108,15 +111,8 @@ public class MedicalReviewerService : IMedicalReviewerService
 
             // Add to repository and save
             await _unitOfWork.GetRepository<MedicalReviewer>().CreateAsync(medicalReviewer);
+            await _eventBus.PublishAsync(new ReviewerRegisteredEvent { UserId = createdUser.Id });
             await _unitOfWork.CompleteAsync();
-
-            await _eventBus.PublishAsync(new RegisterUserEvent
-            {
-                Email = createdUser.Email!,
-                FullName = createdUser.UserName!,
-                Token = await _identityManager.GeneratePasswordResetToken(user)
-                //Token = await _identityManager.GenerateEmailConfirmationTokenAsync(user)
-            });
 
             return "Medical Reviewer successfully registered";
         }
@@ -129,6 +125,26 @@ public class MedicalReviewerService : IMedicalReviewerService
 
     }
 
+
+    /// <summary>
+    /// Link to give to a reviewer by hand when the email does not arrive. It only works while the
+    /// account has not been activated.
+    /// </summary>
+    public async Task<string> GetActivationLinkAsync(Guid medicalReviewerId)
+    {
+        var userId = _userContextService.GetUserId();
+        var head = await _unitOfWork.GetRepository<SectionResponsible>().FirstOrDefaultAsync(sr => sr.UserId == userId)
+            ?? throw new UnauthorizedAccessException("User is not a section responsible.");
+
+        var reviewer = await _unitOfWork.GetRepository<MedicalReviewer>()
+            .FirstOrDefaultAsync(r => r.Id == medicalReviewerId && r.MunicipalityId == head.MunicipalityId, default, r => r.User)
+            ?? throw new KeyNotFoundException("Ese médico no es de su municipio.");
+
+        if (reviewer.User.EmailConfirmed)
+            throw new InvalidOperationException("Este médico ya activó su cuenta.");
+
+        return await _activationLinks.CreateAsync(reviewer.User);
+    }
 
     /// <summary>
     /// Random password that nobody knows: the reviewer sets their own when activating the account.
@@ -214,6 +230,8 @@ public class MedicalReviewerService : IMedicalReviewerService
 
                 return new GetMedicalReviewerDetailDto
                 {
+                    Id = r.Id,
+                    IsActive = r.User.EmailConfirmed,
                     FullName = r.User.UserName ?? "",
                     Institution = r.Institution,
                     PhoneNumber = r.User.PhoneNumber ?? "",

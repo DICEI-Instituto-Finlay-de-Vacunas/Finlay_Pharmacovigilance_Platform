@@ -1,35 +1,22 @@
 using Finlay.PharmaVigilance.Application.DTO;
-using Finlay.PharmaVigilance.Application.Enum;
-using Finlay.PharmaVigilance.Domain.Entities;
 
 namespace Finlay.PharmaVigilance.Application.IServices;
 
-public interface IReportQueryService : IGenericQueryService<AefiReport, PublicAefiReportDto>
+public interface IReportQueryService
 {
-    Task<ReportUserDto> GetReportByNotificationNumber(string notificationNumber);
+    Task<ReportStatusPublicDto> GetPublicStatusAsync(string notificationNumber);
 
-    Task<PagedResultDto<ReportMedicalReviewerDto>> GetReportAssigment(
-        PagedRequestDto paged,
-        ReportMedicalReviewerFilter filter);
+    Task<PagedResultDto<ReportListItemDto>> GetForReviewerAsync(PagedRequestDto paged, ReportListFilter filter);
+    Task<ReportDetailDto> GetDetailForReviewerAsync(Guid reportId);
 
-    Task<PagedResultDto<ReportSectionResponsibleDto>> GetReportsBySectionResponsible(
-        PagedRequestDto pagedRequestDto,
-        ReportSectionResponsibleFilter filter);
+    Task<PagedResultDto<ReportListItemDto>> GetForMunicipalHeadAsync(PagedRequestDto paged, ReportListFilter filter);
+    Task<ReportDetailDto> GetDetailForMunicipalHeadAsync(Guid reportId);
 
-    // Task<byte[]> GetReportPdfByNotificationNumber(string notificationNumber, ReportPdfTemplateType templateType);
-
-    // Task<byte[]> GetReportDetailsPdfAsync(string notificationNumber);
+    /// <summary>Reports whose municipality is unknown or has no municipal head.</summary>
+    Task<PagedResultDto<ReportListItemDto>> GetUnassignedAsync(PagedRequestDto paged);
 
     Task<PagedResultDto<ReportSummaryAdminDto>> GetFilter(
-        PagedRequestDto paged,
-        string? vaccineName,
-        string? provinceName,
-        string? severity,
-        string? reportStatus
-    );
-
-    Task<ReportDashboardDto> GetReportDashboard();
+        PagedRequestDto paged, string? vaccineName, string? provinceName, string? severity, string? reportStatus);
 
     Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId);
-
 }

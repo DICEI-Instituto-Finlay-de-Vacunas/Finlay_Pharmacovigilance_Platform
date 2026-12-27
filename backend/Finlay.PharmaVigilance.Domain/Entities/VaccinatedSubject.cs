@@ -5,18 +5,22 @@ namespace Finlay.PharmaVigilance.Domain.Entities;
 
 public class VaccinatedSubject : GuidEntity
 {
-    public string FullName { get; set; } = null!;
-    public IdentityNumber IdentityNumber { get; set; } = null!;
+    // A first name or initials are enough.
+    public string? FullName { get; set; }
+    public IdentityNumber? IdentityNumber { get; set; }
+
+    // Age as told by the person, in months, when there is no identity number.
+    public int? ReportedAgeMonths { get; set; }
 
 
-    public Gender Gender { get; set; }
+    public Gender Gender { get; set; } = Gender.Unknown;
     public bool? IsPregnant { get; set; }
 
-    public int ProvinceId { get; set; }
-    public Province Province { get; set; } = null!;
+    public int? ProvinceId { get; set; }
+    public Province? Province { get; set; }
 
-    public int MunicipalityId { get; set; }
-    public Municipality Municipality { get; set; } = null!;
+    public int? MunicipalityId { get; set; }
+    public Municipality? Municipality { get; set; }
 
     public string? Address { get; set; }
     public string? PhoneNumber { get; set; }

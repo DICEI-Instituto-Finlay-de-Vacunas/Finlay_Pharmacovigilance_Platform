@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Application.IServices;
@@ -43,11 +44,10 @@ public class MunicipalDashboardService : IMunicipalDashboardService
 
         var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
                                 .FirstOrDefaultAsync(sr => sr.UserId == user)
-                                ?? throw new Exception("Section Responsible not found for the current user.");
+                                ?? throw new UnauthorizedAccessException("Section Responsible not found for the current user.");
 
         var data = await _unitOfWork.GetRepository<AefiReport>()
-                .GetAllByItems(r =>
-                    r.VaccinatedSubject.MunicipalityId == sectionResponsible.MunicipalityId)
+                .GetAllByItems(ReportRules.InMunicipality(sectionResponsible.MunicipalityId))
                 .GroupBy(r => 1)
                 .Select(g => new
                 {
@@ -103,7 +103,7 @@ public class MunicipalDashboardService : IMunicipalDashboardService
 
         var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
             .FirstOrDefaultAsync(sr => sr.UserId == user)
-            ?? throw new Exception("Section Responsible not found for the current user.");
+            ?? throw new UnauthorizedAccessException("Section Responsible not found for the current user.");
 
         var doctorPerformance = await _assignmentRepository.GetDoctorPerformanceAsync(sectionResponsible.MunicipalityId);
 
@@ -128,7 +128,7 @@ public class MunicipalDashboardService : IMunicipalDashboardService
 
         var sectionResponsible = await _unitOfWork.GetRepository<SectionResponsible>()
                                 .FirstOrDefaultAsync(sr => sr.UserId == user)
-                                ?? throw new Exception("Section Responsible not found for the current user.");
+                                ?? throw new UnauthorizedAccessException("Section Responsible not found for the current user.");
 
         var municipalityId = sectionResponsible.MunicipalityId;
 
@@ -142,37 +142,7 @@ public class MunicipalDashboardService : IMunicipalDashboardService
 
 
 
-        var timeline = filter.Period switch
-        {
-            "7d" => new List<ReportsTimelineDto>
-        {
-            new() { Label = "Lun", TotalReports = 4 },
-            new() { Label = "Mar", TotalReports = 6 },
-            new() { Label = "Mié", TotalReports = 5 },
-            new() { Label = "Jue", TotalReports = 8 },
-            new() { Label = "Vie", TotalReports = 3 },
-            new() { Label = "Sáb", TotalReports = 2 },
-            new() { Label = "Dom", TotalReports = 1 },
-        },
-
-            "1m" => new List<ReportsTimelineDto>
-            {
-                new() { Label = "Semana 1", TotalReports = 15 },
-                new() { Label = "Semana 2", TotalReports = 21 },
-                new() { Label = "Semana 3", TotalReports = 18 },
-                new() { Label = "Semana 4", TotalReports = 25 },
-            },
-
-            _ => new List<ReportsTimelineDto>
-            {
-                new() { Label = "Ene", TotalReports = 40 },
-                new() { Label = "Feb", TotalReports = 55 },
-                new() { Label = "Mar", TotalReports = 61 },
-                new() { Label = "Abr", TotalReports = 47 },
-                new() { Label = "May", TotalReports = 70 },
-            }
-        };
-
+        var timeline = await GetTimelineAsync(municipalityId, filter.Period);
 
         return new SectionResponsibleMunicipalDashboardDto
         {
@@ -191,4 +161,34 @@ public class MunicipalDashboardService : IMunicipalDashboardService
 
     }
 
+
+    /// <summary>Reports received per day, week or month, including the periods with none.</summary>
+    private async Task<List<ReportsTimelineDto>> GetTimelineAsync(int municipalityId, string? period)
+    {
+        var today = CubaTime.Today;
+        var spanish = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+        var periods = period switch
+        {
+            "7d" => Enumerable.Range(0, 7).Select(n => today.AddDays(n - 6))
+                .Select(d => (From: d, To: d.AddDays(1), Label: d.ToString("ddd d", spanish))),
+            "1m" => Enumerable.Range(0, 4).Select(n => today.AddDays(7 * (n - 4) + 1))
+                .Select(d => (From: d, To: d.AddDays(7), Label: $"{d:d/M} a {d.AddDays(6):d/M}")),
+            _ => Enumerable.Range(0, period switch { "3m" => 3, "1y" => 12, _ => 6 })
+                .Select(n => new DateTime(today.Year, today.Month, 1).AddMonths(-n)).Reverse()
+                .Select(d => (From: d, To: d.AddMonths(1), Label: d.ToString("MMM yyyy", spanish)))
+        };
+        var list = periods.ToList();
+        var from = list[0].From;
+
+        var received = await _unitOfWork.GetRepository<AefiReport>()
+            .GetAllByItems(ReportRules.InMunicipality(municipalityId), r => r.CreatedAt >= from)
+            .Select(r => r.CreatedAt)
+            .ToListAsync();
+
+        return list.Select(p => new ReportsTimelineDto
+        {
+            Label = p.Label,
+            TotalReports = received.Count(d => d >= p.From && d < p.To)
+        }).ToList();
+    }
 }

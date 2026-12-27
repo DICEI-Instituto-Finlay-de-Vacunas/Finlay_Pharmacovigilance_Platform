@@ -19,13 +19,13 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
     //     {
     //         if (entry.State == EntityState.Added)
     //         {
-    //             entry.Entity.CreatedAt = TimeZoneHelper.GetEasternNow();
-    //             entry.Entity.UpdatedAt = TimeZoneHelper.GetEasternNow();
+    //             entry.Entity.CreatedAt = CubaTime.Now;
+    //             entry.Entity.UpdatedAt = CubaTime.Now;
     //         }
 
     //         if (entry.State == EntityState.Modified)
     //         {
-    //             entry.Entity.UpdatedAt = TimeZoneHelper.GetEasternNow();
+    //             entry.Entity.UpdatedAt = CubaTime.Now;
     //         }
     //     }
 
@@ -82,8 +82,8 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
     //             OldValues = oldValues,
     //             NewValues = newValues,
     //             IpAddress = ip,
-    //             CreatedAt = TimeZoneHelper.GetEasternNow(),
-    //             UpdatedAt = TimeZoneHelper.GetEasternNow()
+    //             CreatedAt = CubaTime.Now,
+    //             UpdatedAt = CubaTime.Now
     //         };
 
     //         auditEntries.Add(audit);
@@ -116,10 +116,15 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<ReportDuplicate> ReportDuplicates { get; set; }
+    public DbSet<DataContribution> DataContributions { get; set; }
+    public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // TiDB rejects the default collation of Pomelo for GUID columns; this one works on both.
+        builder.UseGuidCollation("ascii_bin");
 
         builder.Entity<Province>().HasData(
                     new Province { Id = 1, Name = "Pinar del Río" },
@@ -203,7 +208,147 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
 
             // Guantánamo
             new Municipality { Id = 31, Name = "Guantánamo", ProvinceId = 16 },
-            new Municipality { Id = 32, Name = "Baracoa", ProvinceId = 16 }
+            new Municipality { Id = 32, Name = "Baracoa", ProvinceId = 16 },
+
+            // The rest of the 168 municipalities of the country.
+            new Municipality { Id = 33, Name = "Sandino", ProvinceId = 1 },
+            new Municipality { Id = 34, Name = "Mantua", ProvinceId = 1 },
+            new Municipality { Id = 35, Name = "Minas de Matahambre", ProvinceId = 1 },
+            new Municipality { Id = 36, Name = "La Palma", ProvinceId = 1 },
+            new Municipality { Id = 37, Name = "Los Palacios", ProvinceId = 1 },
+            new Municipality { Id = 38, Name = "Consolación del Sur", ProvinceId = 1 },
+            new Municipality { Id = 39, Name = "San Luis", ProvinceId = 1 },
+            new Municipality { Id = 40, Name = "San Juan y Martínez", ProvinceId = 1 },
+            new Municipality { Id = 41, Name = "Guane", ProvinceId = 1 },
+            new Municipality { Id = 42, Name = "Bahía Honda", ProvinceId = 2 },
+            new Municipality { Id = 43, Name = "Guanajay", ProvinceId = 2 },
+            new Municipality { Id = 44, Name = "Caimito", ProvinceId = 2 },
+            new Municipality { Id = 45, Name = "Bauta", ProvinceId = 2 },
+            new Municipality { Id = 46, Name = "San Antonio de los Baños", ProvinceId = 2 },
+            new Municipality { Id = 47, Name = "Güira de Melena", ProvinceId = 2 },
+            new Municipality { Id = 48, Name = "Alquízar", ProvinceId = 2 },
+            new Municipality { Id = 49, Name = "Candelaria", ProvinceId = 2 },
+            new Municipality { Id = 50, Name = "San Cristóbal", ProvinceId = 2 },
+            new Municipality { Id = 51, Name = "Bejucal", ProvinceId = 3 },
+            new Municipality { Id = 52, Name = "Jaruco", ProvinceId = 3 },
+            new Municipality { Id = 53, Name = "Santa Cruz del Norte", ProvinceId = 3 },
+            new Municipality { Id = 54, Name = "Madruga", ProvinceId = 3 },
+            new Municipality { Id = 55, Name = "Nueva Paz", ProvinceId = 3 },
+            new Municipality { Id = 56, Name = "San Nicolás", ProvinceId = 3 },
+            new Municipality { Id = 57, Name = "Melena del Sur", ProvinceId = 3 },
+            new Municipality { Id = 58, Name = "Batabanó", ProvinceId = 3 },
+            new Municipality { Id = 59, Name = "Quivicán", ProvinceId = 3 },
+            new Municipality { Id = 60, Name = "Centro Habana", ProvinceId = 5 },
+            new Municipality { Id = 61, Name = "La Habana Vieja", ProvinceId = 5 },
+            new Municipality { Id = 62, Name = "Regla", ProvinceId = 5 },
+            new Municipality { Id = 63, Name = "La Habana del Este", ProvinceId = 5 },
+            new Municipality { Id = 64, Name = "Guanabacoa", ProvinceId = 5 },
+            new Municipality { Id = 65, Name = "San Miguel del Padrón", ProvinceId = 5 },
+            new Municipality { Id = 66, Name = "Diez de Octubre", ProvinceId = 5 },
+            new Municipality { Id = 67, Name = "Cerro", ProvinceId = 5 },
+            new Municipality { Id = 68, Name = "Marianao", ProvinceId = 5 },
+            new Municipality { Id = 69, Name = "La Lisa", ProvinceId = 5 },
+            new Municipality { Id = 70, Name = "Boyeros", ProvinceId = 5 },
+            new Municipality { Id = 71, Name = "Arroyo Naranjo", ProvinceId = 5 },
+            new Municipality { Id = 72, Name = "Cotorro", ProvinceId = 5 },
+            new Municipality { Id = 73, Name = "Cárdenas", ProvinceId = 6 },
+            new Municipality { Id = 74, Name = "Martí", ProvinceId = 6 },
+            new Municipality { Id = 75, Name = "Colón", ProvinceId = 6 },
+            new Municipality { Id = 76, Name = "Perico", ProvinceId = 6 },
+            new Municipality { Id = 77, Name = "Jovellanos", ProvinceId = 6 },
+            new Municipality { Id = 78, Name = "Pedro Betancourt", ProvinceId = 6 },
+            new Municipality { Id = 79, Name = "Limonar", ProvinceId = 6 },
+            new Municipality { Id = 80, Name = "Unión de Reyes", ProvinceId = 6 },
+            new Municipality { Id = 81, Name = "Ciénaga de Zapata", ProvinceId = 6 },
+            new Municipality { Id = 82, Name = "Jagüey Grande", ProvinceId = 6 },
+            new Municipality { Id = 83, Name = "Calimete", ProvinceId = 6 },
+            new Municipality { Id = 84, Name = "Los Arabos", ProvinceId = 6 },
+            new Municipality { Id = 85, Name = "Aguada de Pasajeros", ProvinceId = 7 },
+            new Municipality { Id = 86, Name = "Rodas", ProvinceId = 7 },
+            new Municipality { Id = 87, Name = "Palmira", ProvinceId = 7 },
+            new Municipality { Id = 88, Name = "Lajas", ProvinceId = 7 },
+            new Municipality { Id = 89, Name = "Cumanayagua", ProvinceId = 7 },
+            new Municipality { Id = 90, Name = "Abreus", ProvinceId = 7 },
+            new Municipality { Id = 91, Name = "Corralillo", ProvinceId = 8 },
+            new Municipality { Id = 92, Name = "Quemado de Güines", ProvinceId = 8 },
+            new Municipality { Id = 93, Name = "Sagua la Grande", ProvinceId = 8 },
+            new Municipality { Id = 94, Name = "Encrucijada", ProvinceId = 8 },
+            new Municipality { Id = 95, Name = "Camajuaní", ProvinceId = 8 },
+            new Municipality { Id = 96, Name = "Remedios", ProvinceId = 8 },
+            new Municipality { Id = 97, Name = "Placetas", ProvinceId = 8 },
+            new Municipality { Id = 98, Name = "Cifuentes", ProvinceId = 8 },
+            new Municipality { Id = 99, Name = "Santo Domingo", ProvinceId = 8 },
+            new Municipality { Id = 100, Name = "Ranchuelo", ProvinceId = 8 },
+            new Municipality { Id = 101, Name = "Manicaragua", ProvinceId = 8 },
+            new Municipality { Id = 102, Name = "Yaguajay", ProvinceId = 9 },
+            new Municipality { Id = 103, Name = "Jatibonico", ProvinceId = 9 },
+            new Municipality { Id = 104, Name = "Taguasco", ProvinceId = 9 },
+            new Municipality { Id = 105, Name = "Cabaiguán", ProvinceId = 9 },
+            new Municipality { Id = 106, Name = "Fomento", ProvinceId = 9 },
+            new Municipality { Id = 107, Name = "La Sierpe", ProvinceId = 9 },
+            new Municipality { Id = 108, Name = "Chambas", ProvinceId = 10 },
+            new Municipality { Id = 109, Name = "Bolivia", ProvinceId = 10 },
+            new Municipality { Id = 110, Name = "Primero de Enero", ProvinceId = 10 },
+            new Municipality { Id = 111, Name = "Ciro Redondo", ProvinceId = 10 },
+            new Municipality { Id = 112, Name = "Florencia", ProvinceId = 10 },
+            new Municipality { Id = 113, Name = "Majagua", ProvinceId = 10 },
+            new Municipality { Id = 114, Name = "Venezuela", ProvinceId = 10 },
+            new Municipality { Id = 115, Name = "Baraguá", ProvinceId = 10 },
+            new Municipality { Id = 116, Name = "Carlos Manuel de Céspedes", ProvinceId = 11 },
+            new Municipality { Id = 117, Name = "Esmeralda", ProvinceId = 11 },
+            new Municipality { Id = 118, Name = "Sierra de Cubitas", ProvinceId = 11 },
+            new Municipality { Id = 119, Name = "Minas", ProvinceId = 11 },
+            new Municipality { Id = 120, Name = "Nuevitas", ProvinceId = 11 },
+            new Municipality { Id = 121, Name = "Guáimaro", ProvinceId = 11 },
+            new Municipality { Id = 122, Name = "Sibanicú", ProvinceId = 11 },
+            new Municipality { Id = 123, Name = "Vertientes", ProvinceId = 11 },
+            new Municipality { Id = 124, Name = "Jimaguayú", ProvinceId = 11 },
+            new Municipality { Id = 125, Name = "Najasa", ProvinceId = 11 },
+            new Municipality { Id = 126, Name = "Santa Cruz del Sur", ProvinceId = 11 },
+            new Municipality { Id = 127, Name = "Manatí", ProvinceId = 12 },
+            new Municipality { Id = 128, Name = "Jesús Menéndez", ProvinceId = 12 },
+            new Municipality { Id = 129, Name = "Majibacoa", ProvinceId = 12 },
+            new Municipality { Id = 130, Name = "Jobabo", ProvinceId = 12 },
+            new Municipality { Id = 131, Name = "Colombia", ProvinceId = 12 },
+            new Municipality { Id = 132, Name = "Amancio", ProvinceId = 12 },
+            new Municipality { Id = 133, Name = "Río Cauto", ProvinceId = 13 },
+            new Municipality { Id = 134, Name = "Cauto Cristo", ProvinceId = 13 },
+            new Municipality { Id = 135, Name = "Jiguaní", ProvinceId = 13 },
+            new Municipality { Id = 136, Name = "Yara", ProvinceId = 13 },
+            new Municipality { Id = 137, Name = "Campechuela", ProvinceId = 13 },
+            new Municipality { Id = 138, Name = "Media Luna", ProvinceId = 13 },
+            new Municipality { Id = 139, Name = "Niquero", ProvinceId = 13 },
+            new Municipality { Id = 140, Name = "Pilón", ProvinceId = 13 },
+            new Municipality { Id = 141, Name = "Bartolomé Masó", ProvinceId = 13 },
+            new Municipality { Id = 142, Name = "Buey Arriba", ProvinceId = 13 },
+            new Municipality { Id = 143, Name = "Guisa", ProvinceId = 13 },
+            new Municipality { Id = 144, Name = "Gibara", ProvinceId = 14 },
+            new Municipality { Id = 145, Name = "Rafael Freyre", ProvinceId = 14 },
+            new Municipality { Id = 146, Name = "Antilla", ProvinceId = 14 },
+            new Municipality { Id = 147, Name = "Báguanos", ProvinceId = 14 },
+            new Municipality { Id = 148, Name = "Calixto García", ProvinceId = 14 },
+            new Municipality { Id = 149, Name = "Cacocum", ProvinceId = 14 },
+            new Municipality { Id = 150, Name = "Urbano Noris", ProvinceId = 14 },
+            new Municipality { Id = 151, Name = "Cueto", ProvinceId = 14 },
+            new Municipality { Id = 152, Name = "Mayarí", ProvinceId = 14 },
+            new Municipality { Id = 153, Name = "Frank País", ProvinceId = 14 },
+            new Municipality { Id = 154, Name = "Sagua de Tánamo", ProvinceId = 14 },
+            new Municipality { Id = 155, Name = "Moa", ProvinceId = 14 },
+            new Municipality { Id = 156, Name = "Mella", ProvinceId = 15 },
+            new Municipality { Id = 157, Name = "San Luis", ProvinceId = 15 },
+            new Municipality { Id = 158, Name = "Segundo Frente", ProvinceId = 15 },
+            new Municipality { Id = 159, Name = "Songo-La Maya", ProvinceId = 15 },
+            new Municipality { Id = 160, Name = "Palma Soriano", ProvinceId = 15 },
+            new Municipality { Id = 161, Name = "Tercer Frente", ProvinceId = 15 },
+            new Municipality { Id = 162, Name = "Guamá", ProvinceId = 15 },
+            new Municipality { Id = 163, Name = "El Salvador", ProvinceId = 16 },
+            new Municipality { Id = 164, Name = "Manuel Tames", ProvinceId = 16 },
+            new Municipality { Id = 165, Name = "Yateras", ProvinceId = 16 },
+            new Municipality { Id = 166, Name = "Maisí", ProvinceId = 16 },
+            new Municipality { Id = 167, Name = "Imías", ProvinceId = 16 },
+            new Municipality { Id = 168, Name = "San Antonio del Sur", ProvinceId = 16 },
+            new Municipality { Id = 169, Name = "Caimanera", ProvinceId = 16 },
+            new Municipality { Id = 170, Name = "Niceto Pérez", ProvinceId = 16 }
         );
 
         builder.Entity<User>(entity =>
@@ -312,7 +457,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.StartDate)
-                  .IsRequired();
+                  .IsRequired(false);
 
             entity.Property(e => e.FinishDate)
                     .IsRequired(false);
@@ -330,25 +475,25 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
                   .IsRequired()
                   .HasConversion<string>();
             entity.Property(e => e.VisitedDoctor)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.WentToEmergencyRoom)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.PermanentDisability)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.WasHospitalized)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.Anomaly)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.NoComplications)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.ResultedInDeath)
-                .IsRequired();
+                .IsRequired(false);
 
             entity.Property(e => e.LaboratoryResults)
                 .IsRequired(false)
@@ -374,6 +519,9 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
               .HasForeignKey(e => e.SymptomId)
               .OnDelete(DeleteBehavior.Restrict);
 
+        
+            entity.Property(e => e.ReportedAs)
+                .HasMaxLength(150);
         });
 
         builder.Entity<AefiReport>(entity =>
@@ -414,6 +562,10 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             .HasForeignKey(r => r.ReporterId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        
+            entity.Property(e => e.Narrative).HasMaxLength(2000);
+            entity.Property(e => e.Source).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.Version).IsConcurrencyToken();
         });
 
         builder.Entity<Symptom>(entity =>
@@ -458,7 +610,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
               .HasConversion<string>();
 
             entity.Property(e => e.AdministrationDate)
-              .IsRequired();
+              .IsRequired(false);
 
 
             entity.HasOne(v => v.Lot)
@@ -476,6 +628,17 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
                 .HasForeignKey(v => v.VaccinationCenterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+        
+            entity.Property(e => e.DatePrecision)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+            entity.Property(e => e.ReportedVaccine).HasMaxLength(150);
+            entity.Property(e => e.ReportedLot).HasMaxLength(50);
+            entity.Property(e => e.ReportedCenter).HasMaxLength(150);
+            entity.HasOne(v => v.Vaccine)
+                .WithMany(v => v.Vaccinations)
+                .HasForeignKey(v => v.VaccineId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Vaccine>(entity =>
@@ -521,18 +684,17 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             entity.HasKey(e => e.Id);
 
             entity.Property(e => e.FullName)
-            .IsRequired()
+            .IsRequired(false)
             .HasMaxLength(150);
 
             entity.OwnsOne(e => e.IdentityNumber, id =>
                     {
                         id.Property(p => p.Value)
                                 .HasColumnName("IdentityNumber")
-                                .IsRequired()
+                                .IsRequired(false)
                                 .HasMaxLength(20);
 
-                        id.HasIndex(p => p.Value)
-                                .IsUnique();
+                        id.HasIndex(p => p.Value);
                     });
 
             entity.Property(e => e.Gender)
@@ -577,7 +739,7 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
            entity.HasKey(e => e.Id);
 
            entity.Property(e => e.FullName)
-          .IsRequired()
+          .IsRequired(false)
           .HasMaxLength(150);
 
            entity.Property(e => e.Gender)
@@ -596,17 +758,16 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
            //              });
            entity.Property(x => x.IdentityNumberEncrypted)
                    .HasMaxLength(500)
-                   .IsRequired();
+                   .IsRequired(false);
 
            entity.Property(x => x.IdentityNumberBlindIndex)
                .HasMaxLength(64)
-               .IsRequired();
+               .IsRequired(false);
 
-           entity.HasIndex(x => x.IdentityNumberBlindIndex)
-               .IsUnique();
+           entity.HasIndex(x => x.IdentityNumberBlindIndex);
 
            entity.Property(x => x.DateOfBirth)
-               .IsRequired();
+               .IsRequired(false);
 
            entity.Property(e => e.ReporterRelationship)
           .IsRequired()
@@ -614,11 +775,11 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
 
 
            entity.Property(e => e.PhoneNumber)
-          .IsRequired()
+          .IsRequired(false)
           .HasMaxLength(20);
 
            entity.Property(e => e.Email)
-          .IsRequired()
+          .IsRequired(false)
           .HasMaxLength(100);
 
            entity.Property(e => e.ProfessionalLicense)
@@ -663,6 +824,9 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             .HasForeignKey<MedicalReview>(mr => mr.MedicalReviewAssignmentId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        
+            entity.Property(e => e.IdempotencyKey).HasMaxLength(50);
+            entity.HasIndex(e => e.IdempotencyKey).IsUnique();
         });
 
 
@@ -852,6 +1016,32 @@ public class FinlayDbContext : IdentityDbContext<User, Role, Guid>
             .WithMany()
             .HasForeignKey(e => e.AefiReportCopyId)
             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DataContribution>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Field).IsRequired().HasMaxLength(60);
+            entity.Property(e => e.Value).IsRequired().HasMaxLength(2000);
+            entity.Property(e => e.Origin).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.ContributorName).HasMaxLength(256);
+            entity.HasOne(e => e.AefiReport)
+                .WithMany(r => r.Contributions)
+                .HasForeignKey(e => e.AefiReportId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<OutboxMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Type).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Payload).IsRequired();
+            entity.Property(e => e.LastError).HasMaxLength(500);
+            entity.HasIndex(e => new { e.ProcessedAtUtc, e.NextAttemptAtUtc });
         });
 
 

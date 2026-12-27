@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.Helpers;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Finlay.PharmaVigilance.Application.DTO;
@@ -38,10 +39,8 @@ public class ReportDuplicateRepository : GenericRepository<ReportDuplicate>, IRe
         var query = _context.ReportDuplicates
             .Where(d =>
                 d.EnumReportDuplicate == EnumReportDuplicate.IsPossibleDuplicate &&
-                _context.Alerts.Any(a =>
-                    a.IsActive &&
-                    a.SectionResponsibleId == sectionResponsible.Id &&
-                    a.AefiReportId == d.AefiReportOriginalId));
+                (d.AefiReportOriginal.VaccinatedSubject.MunicipalityId == sectionResponsible.MunicipalityId ||
+                 d.AefiReportOriginal.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == sectionResponsible.MunicipalityId)));
 
         var totalCount = await query.CountAsync();
 
@@ -82,40 +81,35 @@ public class ReportDuplicateRepository : GenericRepository<ReportDuplicate>, IRe
     }
 
 
+    /// <summary>
+    /// Same person and same vaccine as an earlier report, or two members of the family telling the
+    /// same thing from the same phone. It is only a suspicion: the municipal head decides.
+    /// </summary>
     public async Task<AefiReport?> ValidateDuplicate(AefiReport report)
     {
-        // 1. Normalizar input (en memoria)
-        var incomingPairs = report.Vaccinations
-            .Select(v => new
-            {
-                VaccineId = v.Lot.VaccineId,
-                v.AdministrationDate
-            })
-            .ToList();
+        var identityNumber = report.VaccinatedSubject.IdentityNumber?.Value;
+        if (identityNumber is not null)
+        {
+            var samePerson = await _context.AefiReport
+                .Where(r => r.Id != report.Id && r.VaccinatedSubject.IdentityNumber!.Value == identityNumber)
+                .Include(r => r.Vaccinations)
+                .ToListAsync();
 
-        // 2. Query base optimizada (solo filtro estructural SQL)
-        var candidatesQuery = _context.AefiReport
-            .Where(ar =>
-                ar.VaccinatedSubject.IdentityNumber.Value ==
-                report.VaccinatedSubject.IdentityNumber.Value &&
-                ar.Id != report.Id)
-            .Include(ar => ar.Vaccinations)
-                .ThenInclude(v => v.Lot);
+            return samePerson.FirstOrDefault(r => r.Vaccinations.Any(v => report.Vaccinations.Any(n =>
+                n.VaccineId != null && n.VaccineId == v.VaccineId
+                && n.AdministrationDate != null && n.AdministrationDate == v.AdministrationDate)));
+        }
 
-        // 3. Traer candidatos a memoria (controlado)
-        var candidates = await candidatesQuery.ToListAsync();
+        var (phone, name) = (report.Reporter.PhoneNumber, report.VaccinatedSubject.FullName);
+        if (phone is null || name is null)
+            return null;
 
-        // 4. Evaluación de dominio en memoria (correcta y segura)
-        var duplicate = candidates.FirstOrDefault(ar =>
-            ar.Vaccinations.Any(v =>
-                incomingPairs.Any(ip =>
-                    ip.VaccineId == v.Lot.VaccineId &&
-                    ip.AdministrationDate == v.AdministrationDate
-                )
-            )
-        );
-
-        return duplicate;
+        var since = CubaTime.Now.AddDays(-7);
+        return await _context.AefiReport
+            .Where(r => r.Id != report.Id && r.CreatedAt >= since
+                && r.Reporter.PhoneNumber == phone && r.VaccinatedSubject.FullName == name
+                && r.VaccinatedSubject.ReportedAgeMonths == report.VaccinatedSubject.ReportedAgeMonths)
+            .OrderBy(r => r.CreatedAt)
+            .FirstOrDefaultAsync();
     }
-
 }

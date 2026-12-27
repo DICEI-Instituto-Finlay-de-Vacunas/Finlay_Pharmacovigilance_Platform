@@ -9,67 +9,28 @@ namespace Finlay.PharmaVigilance.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [EnableRateLimiting("GeneralQuery")]
-public class MedicalReviewAssignmentController : ControllerBase
+[Authorize(Roles = "SectionResponsible")]
+public class MedicalReviewAssignmentController(IMedicalReviewAssignmentCommandService assignments) : ControllerBase
 {
-    private readonly IMedicalReviewAssignmentCommandService _medicalReviewAssignmentCommandService;
-
-    public MedicalReviewAssignmentController(
-        IMedicalReviewAssignmentCommandService medicalReviewAssignmentCommandService)
-    {
-        _medicalReviewAssignmentCommandService = medicalReviewAssignmentCommandService;
-    }
-
     [HttpPost("create")]
-    [Authorize(Roles = "SectionResponsible")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CreateAssignment([FromBody] MedicalReviewAssignmentDTO reportDto)
+    public async Task<IActionResult> CreateAssignment([FromBody] MedicalReviewAssignmentDTO dto)
     {
-        if (reportDto == null)
-            throw new ArgumentNullException(nameof(reportDto), "Medical Review Assignment data is required.");
-
-        var result = await _medicalReviewAssignmentCommandService.CreateAsync(reportDto);
-
-        return StatusCode(StatusCodes.Status201Created, new
-        {
-            message = "Medical Review Assignment successfully created",
-            data = result
-        });
+        await assignments.AssignAsync(dto, replace: false);
+        return StatusCode(StatusCodes.Status201Created);
     }
 
+    /// <summary>Takes the report from a reviewer who does not answer and gives it to another one.</summary>
+    [HttpPost("reassigned")]
+    public async Task<IActionResult> Reassignment([FromBody] MedicalReviewAssignmentDTO dto)
+    {
+        await assignments.AssignAsync(dto, replace: true);
+        return StatusCode(StatusCodes.Status201Created);
+    }
 
     [HttpDelete("delete")]
-    [Authorize(Roles = "SectionResponsible")]
     public async Task<IActionResult> DeleteAssigment([FromQuery] Guid assignmentId)
     {
-        await _medicalReviewAssignmentCommandService.DeleteAsync(assignmentId);
-
-        return Ok(new
-        {
-            message = "the assignment successfully deleted"
-        });
+        await assignments.DeleteAsync(assignmentId);
+        return NoContent();
     }
-
-    [HttpPost("reassigned")]
-    [Authorize(Roles = "SectionResponsible")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Reassignment([FromBody] MedicalReviewAssignmentDTO reportDto)
-    {
-        if (reportDto == null)
-            throw new ArgumentNullException(nameof(reportDto), "Medical Review Assignment data is required.");
-
-        await _medicalReviewAssignmentCommandService.ReassignedAsync(reportDto);
-
-        return StatusCode(StatusCodes.Status201Created, new
-        {
-            message = "Medical Review Reassignment successfully created"
-        });
-    }
-
-
 }

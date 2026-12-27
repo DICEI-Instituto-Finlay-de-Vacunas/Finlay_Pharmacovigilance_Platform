@@ -96,4 +96,9 @@ public class MedicalReviewerController : ControllerBase
 
     }
 
+    /// <summary>Activation link to give to the reviewer by hand when the email does not arrive.</summary>
+    [HttpPost("{medicalReviewerId:guid}/activation-link")]
+    [Authorize(Roles = "SectionResponsible")]
+    public async Task<IActionResult> CreateActivationLink(Guid medicalReviewerId) =>
+        Ok(new { link = await _medicalReviewerService.GetActivationLinkAsync(medicalReviewerId) });
 }

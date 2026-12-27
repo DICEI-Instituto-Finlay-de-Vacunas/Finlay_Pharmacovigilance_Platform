@@ -1,5 +1,3 @@
-
-
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -11,49 +9,28 @@ namespace Finlay.PharmaVigilance.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [EnableRateLimiting("GeneralQuery")]
-public class MedicalReviewController : ControllerBase
+public class MedicalReviewController(IMedicalReviewCommandService reviews) : ControllerBase
 {
-    private readonly IMedicalReviewQueryService _medicalReviewQueryService;
-    private readonly IMedicalReviewCommandService _medicalReviewCommandService;
-
-    public MedicalReviewController(IMedicalReviewQueryService medicalReviewQueryService,
-                            IMedicalReviewCommandService medicalReviewCommandService)
-    {
-        _medicalReviewQueryService = medicalReviewQueryService;
-        _medicalReviewCommandService = medicalReviewCommandService;
-    }
-
-
+    /// <summary>
+    /// Closes a report. 409 means that the report changed since the version the reviewer had.
+    /// </summary>
     [HttpPost]
     [Authorize(Roles = "MedicalReviewer")]
-    public async Task<IActionResult> CreateMedicalReview([FromBody] MedicalReviewDto medicalReviewDto)
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateMedicalReview(
+        [FromBody] MedicalReviewDto dto, [FromHeader(Name = "Idempotency-Key")] string? key)
     {
-        if (medicalReviewDto == null)
-            throw new ArgumentNullException(nameof(medicalReviewDto), "Medical Review data is required.");
-
-        var result = await _medicalReviewCommandService.CreateAsync(medicalReviewDto);
-
-        return StatusCode(StatusCodes.Status201Created, new
-        {
-            message = "Medical Review successfully created",
-            data = result
-        });
+        await reviews.CreateAsync(dto, key);
+        return StatusCode(StatusCodes.Status201Created, new { reportId = dto.ReportId });
     }
-
-
 
     [HttpDelete]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteMedicalReview(Guid id)
     {
-        await _medicalReviewCommandService.DeleteAsync(id);
-        return Ok(new
-        {
-            message = "Delete succesffuly"
-        });
+        await reviews.DeleteAsync(id);
+        return NoContent();
     }
 }
-
-
-
-

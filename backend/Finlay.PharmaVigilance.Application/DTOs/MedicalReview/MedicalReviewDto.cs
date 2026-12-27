@@ -3,37 +3,42 @@ using Finlay.PharmaVigilance.Domain.Enum;
 
 namespace Finlay.PharmaVigilance.Application.DTO;
 
-
 public class MedicalReviewDto
 {
-    [Required(ErrorMessage = "Report Id is required")]
+    [Required(ErrorMessage = "Falta el reporte.")]
     public Guid ReportId { get; set; }
 
-    [Required(ErrorMessage = "Clinical Significance is required")]
+    /// <summary>Version of the report the reviewer was looking at, perhaps offline.</summary>
+    public int? Version { get; set; }
+
+    [Required(ErrorMessage = "Falta la relevancia clínica.")]
     public ClinicalSignificance? ClinicalSignificance { get; set; }
 
-    [Required(ErrorMessage = "Causality is required")]
+    [Required(ErrorMessage = "Falta la causalidad.")]
     public CausalityLevel? Causality { get; set; }
 
-    [Required(ErrorMessage = "Reviewed At is required.")]
+    /// <summary>When it was written, if it was offline.</summary>
     public DateTime? ReviewedAt { get; set; }
 
-    [Required(ErrorMessage = "At least one Clinical Medical Review is required.")]
-    [MinLength(1, ErrorMessage = "At least one Clinical Medical Review must be provided.")]
+    /// <summary>Missing data that the reviewer found out.</summary>
+    [MaxLength(200)]
+    public List<FieldValueDto> Completions { get; set; } = new();
+
+    [Required(ErrorMessage = "Falta evaluar los síntomas.")]
+    [MinLength(1, ErrorMessage = "Falta evaluar los síntomas.")]
     public List<ClinicalMedicalReviewDto> ClinicalMedicalReviews { get; set; } = new();
 }
 
 public class ClinicalMedicalReviewDto
 {
-    [Required(ErrorMessage = "Adverse Event Id is required")]
     public Guid AdverseEventId { get; set; }
 
-    [StringLength(300, ErrorMessage = "Description cannot exceed 300 characters.")]
+    [StringLength(300, ErrorMessage = "El texto de laboratorio es demasiado largo (máximo 300 letras).")]
     public string? LaboratoryResults { get; set; }
 
-    [StringLength(200, ErrorMessage = "MedDRACode cannot exceed 200 characters.")]
+    [StringLength(200, ErrorMessage = "El código MedDRA es demasiado largo.")]
     public string? MedDRACode { get; set; }
 
-    [StringLength(200, ErrorMessage = "RetClassification cannot exceed 200 characters.")]
+    [StringLength(200, ErrorMessage = "La clasificación es demasiado larga.")]
     public string? RetClassification { get; set; }
 }

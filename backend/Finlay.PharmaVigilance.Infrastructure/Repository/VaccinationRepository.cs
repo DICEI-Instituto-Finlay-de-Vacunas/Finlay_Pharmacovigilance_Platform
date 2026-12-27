@@ -16,10 +16,8 @@ public class VaccinationRepository : GenericRepository<Vaccination>, IVaccinatio
     {
         var result = await _entity
             .Include(vac => vac.AefiReport)
-            .Include(vac => vac.Lot)
-                .ThenInclude(l => l.Vaccine)
-            .Where(x => x.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId)
-            .GroupBy(vac => vac.Lot.Vaccine.Name)
+            .Where(x => (x.AefiReport.VaccinatedSubject.MunicipalityId == municipalityId || x.AefiReport.Alerts.Any(a => a.IsActive && a.SectionResponsible.MunicipalityId == municipalityId)))
+            .GroupBy(vac => vac.Vaccine!.Name ?? "No sabe cuál")
             .Select(g => new VaccineStatsDto
             {
                 VaccineName = g.Key,
@@ -40,7 +38,8 @@ public class VaccinationRepository : GenericRepository<Vaccination>, IVaccinatio
         var vaccinations = _context.AefiReport.SelectMany(r => r.Vaccinations);
 
         var perVaccine = await vaccinations
-            .GroupBy(v => new { v.Lot.Vaccine.Id, v.Lot.Vaccine.Name })
+            .Where(v => v.Vaccine != null)
+            .GroupBy(v => new { v.Vaccine!.Id, v.Vaccine.Name })
             .Select(g => new
             {
                 g.Key.Id,
@@ -50,7 +49,8 @@ public class VaccinationRepository : GenericRepository<Vaccination>, IVaccinatio
             .ToListAsync();
 
         var perLot = await vaccinations
-            .GroupBy(v => new { VaccineId = v.Lot.Vaccine.Id, LotId = v.Lot.Id, v.Lot.LotNumber })
+            .Where(v => v.Lot != null)
+            .GroupBy(v => new { v.Lot!.VaccineId, LotId = v.Lot.Id, v.Lot.LotNumber })
             .Select(g => new
             {
                 g.Key.VaccineId,

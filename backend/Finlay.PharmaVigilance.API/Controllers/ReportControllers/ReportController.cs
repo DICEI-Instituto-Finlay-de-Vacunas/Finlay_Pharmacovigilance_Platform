@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Api.Common;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -8,224 +9,109 @@ namespace Finlay.PharmaVigilance.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ReportController : ControllerBase
+[EnableRateLimiting("GeneralQuery")]
+public class ReportController(
+    IReportQueryService queries,
+    IReportCommandService commands,
+    ICaptchaService captcha,
+    AbuseGuard guard) : ControllerBase
 {
-    private readonly IReportQueryService _reportQueryService;
-    private readonly IReportCommandService _reportCommandService;
-    private readonly ICaptchaService _captchaService;
-    // private readonly IPdfService _pdfService;
+    private const string KeyHeader = "Idempotency-Key";
 
-    public ReportController(IReportQueryService reportQueryService,
-                            IReportCommandService reportCommandService,
-                            ICaptchaService captchaService)
-
-    {
-        _reportQueryService = reportQueryService;
-        _reportCommandService = reportCommandService;
-        _captchaService = captchaService;
-
-    }
-
+    /// <summary>Sends a report. Repeating the call with the same key returns the first answer.</summary>
     [HttpPost("createPublic")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("PharmaCritical")]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> CreatePublicReport(
-        [FromBody] PublicAefiReportDto reportDto,
-        [FromHeader(Name = "Idempotency-Key")] string idempotencyKey)
+        [FromBody] PublicAefiReportDto dto, [FromHeader(Name = KeyHeader)] string key)
     {
-        if (reportDto == null)
-            throw new ArgumentNullException(nameof(reportDto), "Report data is required.");
+        // First of all: the captcha of a retry is already used up.
+        if (await commands.FindByKeyAsync(key) is { } existing)
+            return Created(existing);
 
-        var isStaff = User.IsInRole("Admin") || User.IsInRole("MedicalReviewer");
-        if (!isStaff && !await _captchaService.VerifyToken(reportDto.Token ?? string.Empty))
-            return BadRequest(new { success = false });
+        if (!string.IsNullOrEmpty(dto.Website))
+            return AbuseGuard.CaptchaRejected();
 
-        var result = await _reportCommandService.CreatePublicReportAsync(reportDto, idempotencyKey);
+        var check = await captcha.VerifyAsync(dto.Token);
+        if (check == CaptchaResult.Rejected)
+            return AbuseGuard.CaptchaRejected();
+        if (check == CaptchaResult.Unavailable && !guard.AllowsReport(HttpContext))
+            return AbuseGuard.TooMany(HttpContext);
 
-        return StatusCode(StatusCodes.Status201Created, new
-        {
-            message = "Report successfully created",
-            data = result
-        });
+        return Created(await commands.CreatePublicReportAsync(dto, key, senderVerified: check == CaptchaResult.Valid));
     }
 
+    /// <summary>Details added later from the phone that sent the report: the key is only there.</summary>
+    [HttpPost("complement")]
+    [AllowAnonymous]
+    public async Task<IActionResult> AddDetails([FromBody] ComplementDto dto, [FromHeader(Name = KeyHeader)] string key)
+    {
+        if (!guard.AllowsLookup(HttpContext))
+            return AbuseGuard.TooMany(HttpContext);
+        await commands.AddDetailsAsync(dto, key);
+        return NoContent();
+    }
+
+    /// <summary>How far a report has got. It never returns data of the person.</summary>
     [HttpGet("get-report")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("GeneralQuery")]
-    public async Task<IActionResult> GetReportByNotificationNumber(
-        [FromQuery] ReportAccessQueryDto request
-    )
+    public async Task<ActionResult<ReportStatusPublicDto>> GetPublicStatus([FromQuery] string notificationNumber)
     {
-        if (request == null)
-            throw new ArgumentNullException(nameof(request), "Request Dto is required.");
-
-
-        if (!await _captchaService.VerifyToken(request.Token))
-            return BadRequest(new { success = false });
-
-
-        var result = await _reportQueryService.GetReportByNotificationNumber(request.NotificationNumber);
-
-        return StatusCode(StatusCodes.Status202Accepted, new
-        {
-            message = "Report successfully search",
-            data = result
-        });
+        if (!guard.AllowsLookup(HttpContext))
+            return AbuseGuard.TooMany(HttpContext);
+        return await queries.GetPublicStatusAsync(notificationNumber);
     }
 
-
-
-    // [HttpGet("admin/pdf")]
-    // [ProducesResponseType(StatusCodes.Status200OK)]
-    // [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    // [ProducesResponseType(StatusCodes.Status404NotFound)]
-    // [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    // [EnableRateLimiting("GeneralQuery")]
-    // public async Task<IActionResult> GetReportPdf([FromQuery] ReportPdfQueryDto request)
-    // {
-    //     if (request == null || string.IsNullOrWhiteSpace(request.NotificationNumber))
-    //         throw new ArgumentNullException(nameof(request), "Notification number is required.");
-
-    //     var pdf = await _reportQueryService.GetReportPdfByNotificationNumber(request.NotificationNumber, request.TemplateType);
-
-    //     return File(pdf, "application/pdf", $"report_{request.NotificationNumber}.pdf");
-    // }
-
-
-    // [HttpGet("{notificationNumber}/pdf")]
-    // [ProducesResponseType(StatusCodes.Status200OK)]
-    // [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    // [ProducesResponseType(StatusCodes.Status404NotFound)]
-    // [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    // [EnableRateLimiting("GeneralQuery")]
-    // public async Task<IActionResult> DownloadReportPdf(
-    //     [FromRoute] string notificationNumber,
-    //     [FromQuery] string token)
-    // {
-    //     if (string.IsNullOrWhiteSpace(notificationNumber))
-    //         throw new ArgumentNullException(nameof(notificationNumber), "Notification number is required.");
-
-    //     if (string.IsNullOrWhiteSpace(token))
-    //         throw new ArgumentNullException(nameof(token), "Captcha token is required.");
-
-    //     // var isValid = await _captchaService.VerifyToken(token);
-    //     // if (!isValid)
-    //     //     return BadRequest(new { success = false });
-
-    //     var result = await _reportQueryService.GetReportByNotificationNumber(notificationNumber);
-
-    //     var pdf = _pdfService.GenerateReportPdf(result);
-
-
-    //     return File(pdf, "application/pdf", $"report_{notificationNumber}.pdf");
-    // }
-
-
-    [HttpGet("get-report-assigment")]
+    [HttpPost("staff")]
     [Authorize(Roles = "MedicalReviewer")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("GeneralQuery")]
-    public async Task<ActionResult> GetReportAssigment(
-        [FromQuery] PagedRequestDto pagedRequestDto,
-        [FromQuery] ReportMedicalReviewerFilter filter
-    )
-    {
-        if (pagedRequestDto == null)
-            throw new ArgumentNullException(nameof(pagedRequestDto), "pagedRequestDto is required.");
+    public async Task<IActionResult> CreateStaffReport(
+        [FromBody] StaffReportDto dto, [FromHeader(Name = KeyHeader)] string key) =>
+        Created(await commands.CreateStaffReportAsync(dto, key));
 
-        var result = await _reportQueryService.GetReportAssigment(pagedRequestDto, filter);
+    [HttpGet("reviewer")]
+    [Authorize(Roles = "MedicalReviewer")]
+    public Task<PagedResultDto<ReportListItemDto>> GetForReviewer(
+        [FromQuery] PagedRequestDto paged, [FromQuery] ReportListFilter filter) => queries.GetForReviewerAsync(paged, filter);
 
-        return StatusCode(StatusCodes.Status202Accepted, new
-        {
-            message = "Report successfully search",
-            data = result
-        });
-    }
+    [HttpGet("reviewer/{reportId:guid}")]
+    [Authorize(Roles = "MedicalReviewer")]
+    public Task<ReportDetailDto> GetDetailForReviewer(Guid reportId) => queries.GetDetailForReviewerAsync(reportId);
 
-
-
-
-
-    [HttpGet("sectionResponsible/assigned")]
+    [HttpGet("municipal")]
     [Authorize(Roles = "SectionResponsible")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("GeneralQuery")]
-    public async Task<ActionResult> GetReportsbySectionResponsible(
-        [FromQuery] PagedRequestDto pagedRequestDto,
-        [FromQuery] ReportSectionResponsibleFilter filter
-    )
+    public Task<PagedResultDto<ReportListItemDto>> GetForMunicipalHead(
+        [FromQuery] PagedRequestDto paged, [FromQuery] ReportListFilter filter) => queries.GetForMunicipalHeadAsync(paged, filter);
+
+    [HttpGet("municipal/{reportId:guid}")]
+    [Authorize(Roles = "SectionResponsible")]
+    public Task<ReportDetailDto> GetDetailForMunicipalHead(Guid reportId) => queries.GetDetailForMunicipalHeadAsync(reportId);
+
+    /// <summary>Reports of a municipality without a municipal head, or whose municipality is not known.</summary>
+    [HttpGet("unassigned")]
+    [Authorize(Roles = "Admin")]
+    public Task<PagedResultDto<ReportListItemDto>> GetUnassigned([FromQuery] PagedRequestDto paged) => queries.GetUnassignedAsync(paged);
+
+    [HttpPost("{reportId:guid}/route")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> RouteToMunicipalHead(Guid reportId, [FromBody] RouteReportDto dto)
     {
-        if (pagedRequestDto == null)
-            throw new ArgumentNullException(nameof(pagedRequestDto), "pagedRequestDto is required.");
-
-        var result = await _reportQueryService.GetReportsBySectionResponsible(
-            pagedRequestDto,
-            filter);
-
-
-        return Ok(result);
+        await commands.RouteAsync(reportId, dto.SectionResponsibleId);
+        return NoContent();
     }
-
-
 
     [HttpGet("admin/summary")]
     [Authorize(Roles = "Admin")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("GeneralQuery")]
-    public async Task<ActionResult> GetReportsSummaryAdmin(
-       [FromQuery] PagedRequestDto paged,
-       [FromQuery] string? vaccineName,
-       [FromQuery] string? provinceName,
-       [FromQuery] string? severity,
-       [FromQuery] string? reportStatus
-   )
-    {
-        if (paged == null)
-            throw new ArgumentNullException(nameof(paged), "Paged is required.");
-
-        var result = await _reportQueryService.GetFilter(
-            paged,
-            vaccineName,
-            provinceName,
-            severity,
-            reportStatus);
-
-        return Ok(result);
-
-    }
-
+    public Task<PagedResultDto<ReportSummaryAdminDto>> GetReportsSummaryAdmin(
+        [FromQuery] PagedRequestDto paged, [FromQuery] string? vaccineName, [FromQuery] string? provinceName,
+        [FromQuery] string? severity, [FromQuery] string? reportStatus) =>
+        queries.GetFilter(paged, vaccineName, provinceName, severity, reportStatus);
 
     [HttpGet("admin/detail")]
     [Authorize(Roles = "Admin")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [EnableRateLimiting("GeneralQuery")]
-    public async Task<ActionResult> GetReportDetailAdmin(Guid reportId)
-    {
+    public Task<ReportDetailAdminDto> GetReportDetailAdmin(Guid reportId) => queries.GetReportDetailAdmin(reportId);
 
-        var result = await _reportQueryService.GetReportDetailAdmin(reportId);
-
-        return Ok(result);
-
-    }
-
+    private ObjectResult Created(CreateReportResponseDto report) =>
+        StatusCode(StatusCodes.Status201Created, new { data = report });
 }

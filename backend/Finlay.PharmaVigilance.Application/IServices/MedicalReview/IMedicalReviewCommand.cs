@@ -2,7 +2,8 @@ using Finlay.PharmaVigilance.Application.DTO;
 
 namespace Finlay.PharmaVigilance.Application.IServices;
 
-public interface IMedicalReviewCommandService : IGenericCommandService<MedicalReviewDto, MedicalReviewDto>
+public interface IMedicalReviewCommandService
 {
-
+    Task CreateAsync(MedicalReviewDto dto, string? idempotencyKey);
+    Task DeleteAsync(Guid medicalReviewId);
 }

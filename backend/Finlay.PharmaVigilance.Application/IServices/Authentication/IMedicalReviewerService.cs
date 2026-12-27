@@ -24,4 +24,5 @@ public interface IMedicalReviewerService
         PagedRequestDto paged,
         MedicalReviewerFilterDto? filter);
 
+    Task<string> GetActivationLinkAsync(Guid medicalReviewerId);
 }

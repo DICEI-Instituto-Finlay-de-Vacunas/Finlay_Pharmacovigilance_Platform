@@ -7,7 +7,7 @@ public class ReportDuplicateDto
     public Guid Id { get; set; }
     public Guid AefiReportOriginalId { get; set; }
     public Guid AefiReportCopyId { get; set; }
-    public string SubjectName { get; set; } = null!;
+    public string? SubjectName { get; set; }
     public DateTime OriginalReportDate { get; set; }
     public DateTime CopyReportDate { get; set; }
     public EnumReportDuplicate EnumReportDuplicate { get; set; }

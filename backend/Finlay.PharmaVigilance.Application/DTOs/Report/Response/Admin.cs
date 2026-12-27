@@ -28,7 +28,7 @@ public class ReportSummaryAdminDto
     public required ReportStatus Status { get; set; }
     public required SeverityLevel GlobalSeverityLevel { get; set; }
     public required VaccinatedSubjectAdminDto VaccinatedSubject { get; set; }
-    public required IEnumerable<string> VaccinesName { get; set; }
-    public required IEnumerable<string> AdverseEventsName { get; set; }
+    public required IEnumerable<string?> VaccinesName { get; set; }
+    public required IEnumerable<string?> AdverseEventsName { get; set; }
     public string? MedicalReviewerName { get; set; }
 }

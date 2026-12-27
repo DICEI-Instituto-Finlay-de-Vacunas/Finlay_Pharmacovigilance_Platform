@@ -76,17 +76,53 @@ public static class Reports
         return await (await api.As(head)).PostAsJsonAsync($"/api/MedicalReviewAssignment/{action}", new
         {
             medicalReviewerId = reviewerId,
-            aefiReportId = reportId,
-            assignedAt = DateTime.UtcNow.AddHours(-6).ToString("s")
+            aefiReportId = reportId
         });
     }
 
-    public static object Review(AefiReport report) => new
+    /// <summary>What a family has to answer, and nothing else.</summary>
+    public static Dictionary<string, object?> Minimal(int? municipalityId = 10, params string[] events) => new()
+    {
+        ["reportDate"] = DateTime.UtcNow.ToString("O"),
+        ["vaccinatedSubject"] = new { fullName = "P. F.", ageMonths = 26, gender = "Female", municipalityId },
+        ["vaccinations"] = new[] { new { id = Guid.NewGuid(), reportedVaccine = "No sabe cuál", datePrecision = "NotReported" } },
+        ["adverseEvents"] = (events.Length > 0 ? events : ["Fiebre"]).Select(e => new { id = Guid.NewGuid(), reportedAs = e }).ToArray(),
+        ["reporter"] = new { phoneNumber = $"5{Interlocked.Increment(ref _next):D7}" }
+    };
+
+    public static async Task<AefiReport> SendMinimal(ApiFixture api, int? municipalityId = 10, params string[] events)
+    {
+        var key = Guid.NewGuid().ToString();
+        var response = await Post(api.Anonymous(), Minimal(municipalityId, events), key);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return await Load(api, key);
+    }
+
+    public static Task<AefiReport> Load(ApiFixture api, string key) => api.Db(db => db.AefiReport.AsNoTracking()
+        .Include(r => r.AdverseEvents).Include(r => r.Vaccinations).Include(r => r.VaccinatedSubject).Include(r => r.Reporter)
+        .Include(r => r.Alerts).Include(r => r.Contributions).SingleAsync(r => r.IdempotencyKey == key));
+
+    public static object Review(AefiReport report, int? version = null, params object[] completions) => new
     {
         reportId = report.Id,
+        version,
         causality = "Possible",
         clinicalSignificance = "ExpectedEvent",
-        reviewedAt = DateTime.UtcNow.AddHours(-6).ToString("s"),
+        completions,
         clinicalMedicalReviews = report.AdverseEvents.Select(e => new { adverseEventId = e.Id, laboratoryResults = "ficticio" })
     };
+
+    public static Task<HttpResponseMessage> PostReview(HttpClient client, object review, string? key = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/MedicalReview") { Content = JsonContent.Create(review) };
+        request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
+        return client.SendAsync(request);
+    }
+
+    public static Task<HttpResponseMessage> AddDetails(ApiFixture api, string key, params object[] fields)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/Report/complement") { Content = JsonContent.Create(new { fields }) };
+        request.Headers.Add("Idempotency-Key", key);
+        return api.Anonymous().SendAsync(request);
+    }
 }

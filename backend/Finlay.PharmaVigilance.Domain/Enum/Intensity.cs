@@ -4,5 +4,6 @@ public enum Intensity
 {
     Mild,
     Moderate,
-    Severe
+    Severe,
+    NotReported
 }

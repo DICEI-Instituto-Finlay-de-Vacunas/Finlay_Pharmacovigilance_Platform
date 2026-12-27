@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.Common;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -39,6 +40,12 @@ public class ErrorHandlingMiddleware
             case KeyNotFoundException:
                 code = HttpStatusCode.NotFound;
                 type = "NotFound";
+                message = exception.Message;
+                break;
+
+            case ConflictException:
+                code = HttpStatusCode.Conflict;
+                type = "Conflict";
                 message = exception.Message;
                 break;
 

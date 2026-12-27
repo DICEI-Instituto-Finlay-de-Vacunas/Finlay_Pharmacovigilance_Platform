@@ -10,7 +10,7 @@ public class VaccinationCenterDto
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vaccination Center Address is required.")]
-    [StringLength(30, MinimumLength = 1, ErrorMessage = "Vaccination Center Address  must be between 1 and 300 characters.")]
+    [StringLength(300, MinimumLength = 1, ErrorMessage = "Vaccination Center Address  must be between 1 and 300 characters.")]
 
     public string Address { get; set; } = string.Empty;
 

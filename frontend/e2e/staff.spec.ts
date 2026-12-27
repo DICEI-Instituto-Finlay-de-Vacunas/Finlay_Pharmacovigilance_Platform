@@ -155,6 +155,24 @@ test('el jefe municipal pasa a otro médico un reporte', async ({ page }) => {
   await expect(card).toContainText('Lo tiene medico2.playa');
 });
 
+test('ante un posible repetido, el jefe municipal lee los dos reportes antes de decidir', async ({ page }) => {
+  const same = { name: `Ficticia ${phone()}`, contact: phone() };
+  const first = await sendReport({ ...same, narrative: 'Lo cuento por primera vez.' });
+  const second = await sendReport({ ...same, narrative: 'No sé si el otro llegó.' });
+  await signIn(page, 'jefe.playa');
+  await page.goto('/manage-reports?ver=repetidos');
+  const pair = page.getByRole('listitem').filter({ hasText: first.code });
+  await pair.getByRole('link', { name: `Ver el reporte ${second.code}` }).click();
+  await expect(page.getByText('No sé si el otro llegó.')).toBeVisible();
+  await page.goBack();
+  await pair.getByRole('link', { name: `Ver el reporte ${first.code}` }).click();
+  await expect(page.getByText('Lo cuento por primera vez.')).toBeVisible();
+  await page.goBack();
+  await pair.getByRole('button', { name: 'Es el mismo caso' }).click();
+  await expect(page.getByText('Anotado: era el mismo caso.')).toBeVisible();
+  await expect(pair).toHaveCount(0);
+});
+
 test('el médico pasa a la plataforma un reporte en papel', async ({ page }) => {
   const name = `Ficticia ${phone()}`;
   await signIn(page, 'medico1.playa');

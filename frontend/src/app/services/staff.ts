@@ -102,6 +102,7 @@ export const assign = (aefiReportId: string, medicalReviewerId: string, replace:
   request(`/MedicalReviewAssignment/${replace ? 'reassigned' : 'create'}`, { method: 'POST', auth: true, body: { aefiReportId, medicalReviewerId } });
 
 export interface DuplicateSide {
+  id: string;
   notificationNumber: string; reportDate: string; vaccinatedSubject: { fullName?: string; age?: number }; status: string;
   vaccinations: { vaccineName?: string }[]; adverseEvents: { startDate?: string }[];
 }

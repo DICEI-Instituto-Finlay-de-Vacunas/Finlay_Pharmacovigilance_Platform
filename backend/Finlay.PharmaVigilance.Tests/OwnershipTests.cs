@@ -139,7 +139,7 @@ public class OwnershipTests(ApiFixture api)
         });
         var vaccine = await api.Db(db => db.Vaccines.Include(v => v.Manufacturer).SingleAsync(v => v.Name == "Vacuna inventada"));
         await Post("/api/Lot/register", new { lotNumber = "INV-1", vaccineId = vaccine.Id });
-        await Post("/api/VaccinationCenter/register", new { name = "Centro inventado", address = "Calle 1", provinceId = 5, municipalityId = 10 });
+        await Post("/api/VaccinationCenter/register", new { name = "Centro inventado", address = "Calle inventada número 1, entre dos calles que tampoco existen", provinceId = 5, municipalityId = 10 });
 
         Assert.Equal(("Nada", "Fabricante inventado", "Cuba", new DateTime(2020, 1, 2)),
             (vaccine.TargetPathology, vaccine.Manufacturer!.Name, vaccine.Manufacturer.Country, vaccine.ApprovalDate));

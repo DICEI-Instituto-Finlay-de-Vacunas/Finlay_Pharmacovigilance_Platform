@@ -1,6 +1,6 @@
 # Finlay Pharma Platform - Backend
 
-[![GitHub license](https://img.shields.io/badge/license-Proprietary-red)](LICENSE)
+[![GitHub license](https://img.shields.io/badge/license-Proprietary-red)](../LICENSE)
 [![.NET Version](https://img.shields.io/badge/.NET-8.0-blue)](https://dotnet.microsoft.com/)
 [![React](https://img.shields.io/badge/React-18.2.0-61DAFB)](https://reactjs.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-orange)](https://www.mysql.com/)

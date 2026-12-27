@@ -150,6 +150,7 @@ function Duplicates({ onDone }: { onDone: (text: string) => void }) {
       <Datum name="Vacuna" value={r.vaccinations.map((v) => v.vaccineName).filter(Boolean).join(', ')} />
       <Datum name="Escrito el" value={formatDateTime(r.reportDate)} />
       <Datum name="Estado" value={label(r.status)} />
+      <div><Link className="inline-flex min-h-11 items-center text-lg text-[#0A4B8F] underline" aria-label={`Ver el reporte ${r.notificationNumber}`} to={`/manage-reports/${r.id}`}>Ver lo que contaron</Link></div>
     </dl>
   );
   return (

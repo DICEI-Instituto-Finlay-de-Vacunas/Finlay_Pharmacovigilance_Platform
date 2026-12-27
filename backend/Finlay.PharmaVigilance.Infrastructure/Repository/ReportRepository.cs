@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Finlay.PharmaVigilance.Application.DTO;
+using Finlay.PharmaVigilance.Application.Helpers;
 using Finlay.PharmaVigilance.Application.IRepository;
 using Finlay.PharmaVigilance.Domain.Entities;
 using Finlay.PharmaVigilance.Domain.Enum;
@@ -229,7 +230,7 @@ public class ReportRepository : GenericRepository<AefiReport>, IReportRepository
 
     public async Task<IEnumerable<MonthlyReportTrendDto>> GetMonthlyReportTrendAsync()
     {
-        var fromDate = DateTime.UtcNow.AddMonths(-11);
+        var fromDate = CubaTime.Now.AddMonths(-11);
 
         return await _entity
             .Where(r => r.ReportDate >= fromDate)

@@ -27,18 +27,18 @@ export const signIn = async (page: Page, user: string) => {
 };
 
 /** Sends a report directly to the server. Municipality 10 is Playa, which has a municipal head. */
-export const sendReport = async (options: { name?: string; events?: string[]; municipalityId?: number | null; warning?: boolean } = {}) => {
-  const { name = `Ficticia ${phone()}`, events = ['Fiebre'], municipalityId = 10, warning = false } = options;
+export const sendReport = async (options: { name?: string; events?: string[]; municipalityId?: number | null; warning?: boolean; contact?: string; narrative?: string } = {}) => {
+  const { name = `Ficticia ${phone()}`, events = ['Fiebre'], municipalityId = 10, warning = false, contact = phone(), narrative = 'Texto inventado para la prueba.' } = options;
   const key = crypto.randomUUID();
   const http = await request.newContext({ baseURL: BASE });
   const response = await http.post('/api/Report/createPublic', {
     headers: { 'Idempotency-Key': key },
     data: {
-      narrative: 'Texto inventado para la prueba.',
+      narrative,
       vaccinatedSubject: { fullName: name, ageMonths: 26, gender: 'Female', municipalityId },
       vaccinations: [{ reportedVaccine: 'No sabe cuál', datePrecision: 'NotReported' }],
       adverseEvents: events.map((reportedAs) => ({ reportedAs, isWarningSign: warning })),
-      reporter: { phoneNumber: phone() },
+      reporter: { phoneNumber: contact },
     },
   });
   expect(response.ok(), await response.text()).toBeTruthy();

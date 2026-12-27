@@ -1,3 +1,4 @@
+using Finlay.PharmaVigilance.Application.Helpers;
 using MapsterMapper;
 using Finlay.PharmaVigilance.Application.DTO;
 using Finlay.PharmaVigilance.Application.IServices;
@@ -27,15 +28,8 @@ public class CatalogCommandService : ICatalogCommandService
         if (vaccineDto == null)
             throw new ArgumentNullException(nameof(vaccineDto));
 
-        // Validate approval date is in the past (UTC-5 Cuba timezone)
-        if (vaccineDto.ApprovalDate.HasValue)
-        {
-            TimeZoneInfo cubaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
-            DateTime cubaTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, cubaTimeZone);
-
-            if (vaccineDto.ApprovalDate >= cubaTime)
-                throw new InvalidOperationException("Approval date must be in the past (Cuba timezone UTC-5).");
-        }
+        if (vaccineDto.ApprovalDate >= CubaTime.Now)
+            throw new InvalidOperationException("La fecha de aprobación tiene que ser anterior a hoy.");
 
         try
         {

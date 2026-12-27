@@ -15,7 +15,7 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 
 ### System Architecture Diagram
 
-![Architecture Diagram](document/Graphics/arquitectura.jpg)
+![Architecture Diagram](docs/Graphics/arquitectura.jpg)
 
 ---
 

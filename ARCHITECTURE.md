@@ -70,8 +70,8 @@ The Finlay Pharmacovigilance Platform is a full-stack web application implementi
 - Example: `IEmailService` allows switching between EmailJS and the institutional mail server by configuration
 
 ### Mapper Pattern (Mapster)
-- Profiles define entity-to-DTO transformations
-- Direct projections to SQL via `ProjectTo()` eliminate in-memory mapping overhead
+- `MappingRules` defines the entity-to-DTO transformations
+- Direct projections to SQL via `ProjectToType()` eliminate in-memory mapping overhead
 - Handles navigation relationships transparently (e.g., `VaccinatedSubject.FullName` resolved in SQL)
 
 ---
